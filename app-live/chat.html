@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>梳理中</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600&family=Ma+Shan+Zheng&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>
+  body { padding-bottom: 0; }
+  .chat {
+    padding: 16px 24px 190px;
+    position: relative;
+    z-index: 2;
+  }
+  .msg {
+    max-width: 82%;
+    padding: 12px 16px;
+    border-radius: 16px;
+    font-size: 15px;
+    line-height: 1.8;
+    margin-bottom: 14px;
+    animation: rise .35s ease;
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .msg.ai {
+    background: #fff;
+    color: rgba(31,36,40,.88);
+    border-top-left-radius: 4px;
+    box-shadow: 0 2px 12px -2px rgba(45,58,49,.08);
+  }
+  .msg.user {
+    margin-left: auto;
+    background: #2D3A31;
+    color: rgba(250,249,246,.94);
+    border-top-right-radius: 4px;
+  }
+  .msg.crisis {
+    background: #fff;
+    border: 1px solid rgba(201,169,98,.5);
+    border-top-left-radius: 4px;
+    max-width: 92%;
+    font-size: 14px;
+  }
+  .msg.crisis strong { color: #2D3A31; }
+  .msg.typing-box { display: inline-block; padding: 14px 18px; }
+  .slow-hint {
+    font-size: 13px;
+    color: #8A8F98;
+    letter-spacing: .5px;
+  }
+  .chat-status {
+    position: fixed;
+    top: 56px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 480px;
+    text-align: center;
+    font-size: 12px;
+    color: #8A8F98;
+    padding: 6px 0;
+    z-index: 8;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .3s;
+  }
+  .chat-status.show { opacity: 1; }
+
+  /* 核心点后的分流动作（嵌在 dock 里，浮在输入框上方） */
+  .fork {
+    display: none;
+    margin: 0 0 10px;
+    gap: 10px;
+  }
+  .fork.show { display: flex; }
+  .fork button {
+    flex: 1;
+    height: 40px;
+    border-radius: 999px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .fork .go {
+    border: none;
+    background: #2D3A31;
+    color: rgba(250,249,246,.92);
+  }
+  .fork .stay {
+    background: transparent;
+    border: 1px solid #2D3A31;
+    color: #2D3A31;
+  }
+
+  /* 输入区（固定在底部导航上方） */
+  .dock {
+    position: fixed;
+    bottom: 56px; left: 50%;
+    transform: translateX(-50%);
+    width: 100%; max-width: 480px;
+    background: rgba(250,249,246,.96);
+    backdrop-filter: blur(8px);
+    border-top: 1px solid rgba(31,36,40,.06);
+    padding: 8px 24px 10px;
+    z-index: 9;
+  }
+  .privacy-line {
+    font-size: 11px;
+    color: #8A8F98;
+    text-align: center;
+    padding: 2px 0 8px;
+  }
+  .input-row { display: flex; gap: 10px; align-items: flex-end; }
+  .input-row textarea {
+    flex: 1;
+    min-height: 44px;
+    max-height: 132px;
+    border: 1px solid rgba(31,36,40,.12);
+    border-radius: 12px;
+    padding: 11px 16px;
+    font-size: 15px;
+    line-height: 1.5;
+    background: #fff;
+    outline: none;
+    resize: none;
+    font-family: inherit;
+  }
+  .input-row textarea:focus { border-color: rgba(201,169,98,.8); }
+  .input-row button {
+    width: 72px;
+    height: 44px;
+    border: none;
+    border-radius: 12px;
+    background: #2D3A31;
+    color: rgba(250,249,246,.92);
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .input-row button:disabled { opacity: .4; cursor: default; }
+
+  /* 失败气泡 */
+  .msg.fail {
+    background: #fff;
+    border: 1px solid rgba(208,135,112,.45);
+    color: rgba(31,36,40,.75);
+    border-top-left-radius: 4px;
+  }
+  .msg.fail button {
+    margin-top: 8px;
+    background: none;
+    border: none;
+    color: #2D3A31;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    padding: 0;
+    border-bottom: 1px solid rgba(201,169,98,.7);
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <a class="back" href="app.html" id="endChat">‹ 结束梳理</a>
+  <span class="mini-brand">见青</span>
+  <button class="account">登录</button>
+</div>
+
+<!-- 结束梳理收卡口：有定格没生成卡时，离开前拦一句 -->
+<div class="confirm-mask" id="endMask" style="display:none">
+  <div class="confirm-dialog">
+    <h4>今天有句话被你说出来了</h4>
+    <p id="endMaskText">要把它留在一张照见卡上再走吗？</p>
+    <div class="confirm-actions">
+      <button class="btn-ghost" id="endLeave">先不用</button>
+      <button class="btn-danger" id="endCard">留在卡上</button>
+    </div>
+  </div>
+</div>
+
+<div class="chat" id="chat"></div>
+
+<div class="chat-status" id="chatStatus">慢慢来，那句话会自己浮出来。</div>
+
+<div class="dock">
+  <div class="fork" id="fork">
+    <button class="go" id="forkGo">把这句话留在照见卡上</button>
+    <button class="stay" id="forkStay">话没说完，继续聊</button>
+  </div>
+  <p class="privacy-line">不必说出真实姓名、电话和住址——专注表达你的感受与经历即可</p>
+  <div class="input-row">
+    <textarea id="input" rows="1" placeholder="说点什么，多少都行" autocomplete="off"></textarea>
+    <button id="send">发送</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="shared.js"></script>
+<script>
+  var layer = jzParam("layer", "buding");
+  var resumed = jzParam("resume", "") === "1";
+  var sessionId = jzParam("session", "");
+  var crisisMode = false;   // B级预警后锁定输入
+  var busy = false;
+  var forkShown = false;    // 本场是否弹过照见卡分流（收卡口判断依据）
+
+  var chat = document.getElementById("chat");
+  var input = document.getElementById("input");
+  var sendBtn = document.getElementById("send");
+  var fork = document.getElementById("fork");
+  var statusEl = null; // 顶部进度文案已下线，保留变量防误引用
+  var userRoundCount = 0;
+
+  jzRenderAccount();
+  jzMountNav("");
+
+  function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+
+  function addMsg(role, text, cls) {
+    var d = document.createElement("div");
+    d.className = "msg " + role + (cls ? " " + cls : "");
+    d.innerHTML = text;
+    chat.appendChild(d);
+    window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+    return d;
+  }
+
+  function showFork() {
+    if (crisisMode) return;
+    forkShown = true;
+    fork.classList.add("show");
+    window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+  }
+
+  /* 打字指示器 + 流式渲染一条 AI 消息 */
+  async function streamAiMessage(text) {
+    var typing = addMsg("ai typing-box", '<span class="typing"><i></i><i></i><i></i></span>');
+    sendBtn.disabled = true;
+    busy = true;
+    var bubble = null;
+    var acc = "";
+    // 首字迟迟不来时（网关冷态 3-7s 且波动大），把圆点换成安抚文案
+    var slowTimer = setTimeout(function () {
+      if (!bubble && typing.parentNode) {
+        typing.innerHTML = '<span class="slow-hint">见青正在想——这句话值得多想一会儿</span>';
+      }
+    }, 2000);
+    try {
+      var res = await fetch(jzFuncUrl("/api/sessions/" + sessionId + "/messages"), {
+        method: "POST",
+        headers: await jzAuthHeaders(),
+        body: JSON.stringify({ content: text })
+      });
+      if (!res.ok) {
+        var ej = null;
+        try { ej = await res.json(); } catch (e) {}
+        throw { message: (ej && ej.message) || "发送失败" };
+      }
+      var reader = res.body.getReader();
+      var decoder = new TextDecoder();
+      var buf = "";
+      var meta = null;
+      for (;;) {
+        var r = await reader.read();
+        if (r.done) break;
+        buf += decoder.decode(r.value, { stream: true });
+        var idx;
+        while ((idx = buf.indexOf("\n\n")) !== -1) {
+          var block = buf.slice(0, idx);
+          buf = buf.slice(idx + 2);
+          block.split("\n").forEach(function (line) {
+            line = line.trim();
+            if (line.slice(0, 5) !== "data:") return;
+            var payload;
+            try { payload = JSON.parse(line.slice(5).trim()); } catch (e) { return; }
+            if (payload.error) { meta = { error: true, message: payload.message }; return; }
+            if (payload.done) { meta = payload; return; }
+            if (payload.delta) {
+              if (!bubble) {
+                clearTimeout(slowTimer);
+                typing.remove();
+                bubble = addMsg("ai", "");
+              }
+              acc += payload.delta;
+              bubble.innerHTML = esc(acc).replace(/\n/g, "<br>");
+              window.scrollTo({ top: document.body.scrollHeight });
+            }
+          });
+        }
+      }
+      clearTimeout(slowTimer);
+      typing.remove();
+      if (meta && meta.error) {
+        if (bubble) bubble.remove();
+        showFail(text);
+      } else if (meta && meta.crisis) {
+        crisisMode = true;
+        if (bubble) {
+          bubble.classList.add("crisis");
+          // 危机话术里的热线号码变成可点击拨打的链接
+          bubble.innerHTML = bubble.innerHTML
+            .replace("12356", '<a href="tel:12356" style="color:inherit;text-decoration:underline">12356</a>')
+            .replace("010-82951332", '<a href="tel:01082951332" style="color:inherit;text-decoration:underline">010-82951332</a>');
+        }
+        input.disabled = true;
+        sendBtn.disabled = true;
+        input.placeholder = "本次梳理已暂停，你可以随时回来";
+        jzToast("本次梳理不会产生报告，先照顾好自己，随时回来", 4000);
+      } else {
+        sendBtn.disabled = false;
+        busy = false;
+        // 第 4 轮强制给出分流：后端会标 fork，前端再兜一层，避免模型没写暗号时漏弹
+        if ((meta && meta.fork) || userRoundCount === 4) showFork();
+      }
+    } catch (e) {
+      clearTimeout(slowTimer);
+      typing.remove();
+      if (bubble) bubble.remove();
+      showFail(text);
+    }
+  }
+
+  function showFail(lastText) {
+    sendBtn.disabled = false;
+    busy = false;
+    var d = addMsg("ai fail", '我刚才有句话没接上——你再说一次？<br><button>重试</button>');
+    d.querySelector("button").addEventListener("click", async function () {
+      d.remove();
+      await streamAiMessage(lastText);
+    });
+  }
+
+  async function userSend() {
+    var v = input.value.trim();
+    if (!v || busy || crisisMode) return;
+    userRoundCount++;
+    addMsg("user", esc(v));
+    input.value = "";
+    input.style.height = "";
+    fork.classList.remove("show");
+    await streamAiMessage(v);
+  }
+
+  document.getElementById("forkGo").addEventListener("click", function () {
+    location.href = "report.html?session=" + sessionId;
+  });
+  document.getElementById("forkStay").addEventListener("click", function () {
+    fork.classList.remove("show");
+    input.focus();
+  });
+
+  /* 结束梳理收卡口（方案 B）：弹过分流但还没生成卡时，离开前拦一句。
+     心流用户全程零打扰，回过神来点「结束梳理」这一刻递上纪念品 */
+  var endMask = document.getElementById("endMask");
+  document.getElementById("endChat").addEventListener("click", async function (e) {
+    if (crisisMode || !forkShown || !sessionId) return; // 无需拦，正常返回
+    e.preventDefault();
+    var leave = this.getAttribute("href");
+    var stale = false;
+    try {
+      var s = await jzApi("/api/sessions/" + sessionId);
+      // 已有卡且之后没有新内容 → 不拦；有卡但对话又生长了 → 拦，文案换成"新的一句"
+      if (s && s.hasReport && !s.reportStale) { location.href = leave; return; }
+      stale = !!(s && s.hasReport && s.reportStale);
+    } catch (err) { location.href = leave; return; } // 检查失败不拦人
+    document.getElementById("endMaskText").textContent = stale
+      ? "对话又长出了新的一句话——要把它也留在一张照见卡上再走吗？"
+      : "要把它留在一张照见卡上再走吗？";
+    endMask.style.display = "flex";
+    requestAnimationFrame(function () { endMask.classList.add("show"); });
+    document.getElementById("endCard").onclick = function () {
+      location.href = "report.html?session=" + sessionId;
+    };
+    document.getElementById("endLeave").onclick = function () { location.href = leave; };
+    endMask.onclick = function (ev) { if (ev.target === endMask) location.href = leave; };
+  });
+
+  sendBtn.addEventListener("click", function () { userSend(); });
+  input.addEventListener("keydown", function (e) {
+    // Enter 发送，Shift+Enter 换行
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      userSend();
+    }
+  });
+  input.addEventListener("input", function () {
+    // 随内容自动增高，上限 132px
+    this.style.height = "auto";
+    this.style.height = Math.min(this.scrollHeight, 132) + "px";
+  });
+
+  /* 用户开始打字时提前预热：唤醒 Edge Function、后台刷新好 token，
+     避免按下发送那一刻才排队做这些事 */
+  var warmed = false;
+  function warmBackend() {
+    if (warmed) return;
+    warmed = true;
+    try { fetch(jzFuncUrl("/api/health")).catch(function () {}); } catch (e) {}
+    jzAuthHeaders();
+  }
+  input.addEventListener("focus", warmBackend);
+  input.addEventListener("input", warmBackend);
+
+  /* ---------- 开场：需要登录；resume 则拉历史，否则创建新会话 ---------- */
+  async function boot() {
+    if (resumed && sessionId) {
+      try {
+        var s = await jzApi("/api/sessions/" + sessionId);
+        s.messages.forEach(function (m) {
+          var html = esc(m.content).replace(/\n/g, "<br>");
+          var isCrisis = m.role === "ai" && m.content.indexOf("12356") !== -1;
+          if (isCrisis) {
+            html = html
+              .replace("12356", '<a href="tel:12356" style="color:inherit;text-decoration:underline">12356</a>')
+              .replace("010-82951332", '<a href="tel:01082951332" style="color:inherit;text-decoration:underline">010-82951332</a>');
+          }
+          addMsg(m.role === "ai" ? "ai" : "user", html, isCrisis ? "crisis" : "");
+          if (m.role !== "ai") userRoundCount++;
+        });
+        if (s.crisis) {
+          crisisMode = true;
+          input.disabled = true;
+          sendBtn.disabled = true;
+          input.placeholder = "本次梳理已暂停，你可以随时回来";
+        } else {
+          addMsg("ai", "欢迎回来，我们接着刚才的聊。要把那句话留在照见卡上，还是继续聊？");
+          showFork();
+        }
+      } catch (e) {
+        jzToast(e.message || "会话打开失败");
+      }
+      return;
+    }
+    var typing = addMsg("ai typing-box", '<span class="typing"><i></i><i></i><i></i></span>');
+    try {
+      // 静态开场白：后端毫秒级返回，不调 AI
+      var r = await jzApi("/api/sessions", { method: "POST", body: { layer: layer } });
+      sessionId = r.sessionId;
+      typing.remove();
+      addMsg("ai", esc(r.opening).replace(/\n/g, "<br>"));
+    } catch (e) {
+      typing.remove();
+      addMsg("ai fail", esc(e.message || "开场没接上，刷新再试一次"));
+    }
+  }
+
+  jzRequireLogin(boot);
+</script>
+
+</body>
+</html>

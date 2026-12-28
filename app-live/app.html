@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>见青</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600&family=Ma+Shan+Zheng&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>
+  .account-wrap { position: absolute; top: 20px; right: 24px; z-index: 5; }
+  .hero { position: relative; text-align: center; padding: 80px 24px 0; }
+  .brand {
+    font-family: "Noto Serif SC", serif;
+    font-size: 48px; font-weight: 600;
+    color: #2D3A31;
+    margin-bottom: 16px;
+  }
+   .slogan {
+    font-family: "Noto Serif SC", serif;
+    font-size: 28px; font-weight: 600; line-height: 1.4;
+    color: #2D3A31;
+  }
+ .slogan .hw {
+    font-family: "Ma Shan Zheng", cursive;
+    font-size: 30px;
+    /* 只把“看见”向左偏移，缩小和逗号之间的空隙 */
+    margin-left: -10px;
+  }
+   .brass-line {
+    width: 48px;
+    height: 1px;
+    background: rgba(201,169,98,.7);
+    margin: 8px auto 16px calc(50% - 24px + 24px);
+ }
+  .emotion { font-size: 13px; color: #8A8F98; }
+  .cta {
+    display: inline-block;
+    margin-top: 40px;
+    height: 44px; line-height: 44px;
+    padding: 0 30px;
+    border-radius: 999px;
+    background: #2D3A31;
+    color: rgba(250,249,246,.92);
+    font-size: 15px; font-weight: 500;
+    text-decoration: none;
+    box-shadow: 0 4px 20px -2px rgba(45,58,49,.18);
+  }
+  .divider {
+    height: 1px; margin: 64px 24px 0;
+    background: linear-gradient(90deg, transparent, rgba(201,169,98,.4), transparent);
+  }
+  .entries { padding: 64px 24px 0; }
+  .entries h2 {
+    font-family: "Noto Serif SC", serif;
+    font-size: 24px; font-weight: 600;
+    margin-bottom: 12px;
+  }
+  .entries-note {
+    font-size: 13px; color: #8A8F98;
+    line-height: 1.8;
+    margin-bottom: 32px;
+  }
+  .entry {
+    display: block;
+    background: #fff;
+    border-radius: 16px;
+    height: 76px;
+    padding: 0 24px;
+    margin-bottom: 16px;
+    box-shadow: 0 4px 20px -2px rgba(45,58,49,.12);
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .entry .t { font-size: 18px; font-weight: 500; padding-top: 17px; }
+  .entry .s { font-size: 13px; color: #8A8F98; margin-top: 4px; }
+  .note {
+    text-align: center;
+    font-size: 13px; color: #8A8F98;
+    padding: 24px 24px 0;
+  }
+  .footer-wrap {
+    width: 100vw;
+    margin-left: calc(50% - 50vw);
+    margin-top: 56px;
+  }
+  .footer-curve { display: block; width: 100%; height: 40px; }
+  .footer-block {
+    background: #2D3A31;
+    text-align: center;
+    padding: 56px 24px 72px;
+  }
+  .footer-inner { max-width: 480px; margin: 0 auto; }
+  .footer-block .slogan2 {
+    font-family: "Noto Serif SC", serif;
+    font-size: 24px; font-weight: 600;
+    color: rgba(250,249,246,.92);
+    line-height: 1.6;
+  }
+  .footer-block .cta2 {
+    display: inline-block;
+    margin-top: 28px;
+    height: 40px; line-height: 38px;
+    padding: 0 28px;
+    border-radius: 999px;
+    border: 1px solid rgba(250,249,246,.92);
+    color: rgba(250,249,246,.92);
+    font-size: 14px;
+    text-decoration: none;
+  }
+  .safety {
+    padding: 40px 24px 24px;
+    text-align: center;
+    font-size: 12px; color: #8A8F98; line-height: 2;
+  }
+  .banner-top {
+    width: 100%;
+    height: 160px;
+    background-image: url("./assets/banner-mountain.png");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    opacity: 0.65;
+    overflow: hidden;
+    z-index: 1;
+    margin: 0;
+    padding: 0;
+    background-clip: border-box;
+  }
+</style>
+</head>
+<body>
+<div class="banner-top"></div>
+
+
+<div class="account-wrap"><button class="account">登录</button></div>
+<section class="hero">
+  <h1 class="brand">见青</h1>
+ <p class="slogan">借万物，<span class="hw">看见</span>自己</p>
+  <div class="brass-line"></div>
+  <p class="emotion">每一种情绪，都值得被认真对待</p>
+  <a class="cta" href="#entries">开始梳理</a>
+</section>
+
+
+<div class="divider"></div>
+
+
+<section class="entries" id="entries">
+  <h2>你想梳理哪一层？</h2>
+  <p class="entries-note">这场对话没有标准答案——聊到那句话出现时，你会自己认出来。</p>
+  <a class="entry" data-layer="shi"><p class="t">看清一件事</p><p class="s">有个决定，我拿不定</p></a>
+  <a class="entry" data-layer="hudong"><p class="t">看清一段互动</p><p class="s">我和某个人的关系有点卡</p></a>
+  <a class="entry" data-layer="moshi"><p class="t">看清一个重复模式</p><p class="s">同样的问题，总在我身上发生</p></a>
+  <a class="entry" data-layer="buding"><p class="t">我不确定</p><p class="s">说不清为什么，就是有点乱</p></a>
+  <p class="note">聊多久由你定，结束都能带走一张照见卡</p>
+</section>
+
+
+<div class="footer-wrap">
+  <svg class="footer-curve" viewBox="0 0 480 40" preserveAspectRatio="none">
+    <path d="M0,0 Q240,44 480,0 L480,40 L0,40 Z" fill="#2D3A31"/>
+  </svg>
+  <section class="footer-block">
+    <div class="footer-inner">
+      <p class="slogan2">不给建议，不替你做决定。<br>答案一直在你自己身上。</p>
+      <a class="cta2" href="#entries">开始梳理</a>
+    </div>
+  </section>
+</div>
+
+
+<p class="safety">见青不是心理治疗，如果你正经历强烈的情绪困扰，请拨打全国心理援助热线 12356。<br>你的内容仅用于本次梳理，记忆存储需经你主动开启，可随时删除。<br>聊的时候，不必说出真实姓名、电话和住址——专注表达你的感受与经历即可。</p>
+
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="shared.js"></script>
+<script>
+  jzRenderAccount();
+  jzMountNav("home");
+
+
+  // 梳理入口登录拦截
+  document.querySelectorAll(".entry").forEach(function (el) {
+    el.addEventListener("click", function (e) {
+      e.preventDefault();
+      var layer = this.getAttribute("data-layer");
+      if (JZ.loggedIn()) {
+        location.href = "chat.html?layer=" + layer;
+      } else {
+        jzOpenLogin("account", function () {
+          location.href = "chat.html?layer=" + layer;
+        });
+      }
+    });
+  });
+</script>
+
+
+</body>
+</html>

@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>见青 — 借万物，看见自己</title>
+<meta name="description" content="一个陪你把心里的乱，慢慢理清楚的 AI 对话空间。不用预约，不用准备，想到什么说什么。">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preload" as="image" href="assets/water.avif" type="image/avif" fetchpriority="high">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+    font-family: "PingFang SC", "Noto Sans SC", sans-serif;
+    --brand-dark: #2D3A31;
+    --paper-white: #FAF9F6;
+    --text-main: rgba(250, 249, 246, 0.96);
+    --text-gray: rgba(250, 249, 246, 0.78);
+    --text-mini: rgba(250, 249, 246, 0.65);
+    --accent-warm: #C9A962;
+    --ts: 0 1px 3px rgba(0,0,0,0.65);
+  }
+
+  .dawn-layer {
+    position: fixed; inset: 0; z-index: -1;
+    background: linear-gradient(to bottom, #FDFCF9 0%, #FAF9F6 55%, #F4F1EA 100%);
+    opacity: 0; pointer-events: none;
+  }
+
+  .water-bg {
+    position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: -3;
+    background-color: #2D3A31;
+    background-image: url("assets/water.webp"), url("data:image/webp;base64,UklGRrwAAABXRUJQVlA4ILAAAACQBQCdASogACAAPu1srFEppaQiqAqpMB2JQBWGZDFGqXixzh5vRM8o7A7cy6T95DAMTP2FQAD+9/Wtr2QrftmV12ea4l77E4ZQ5+YT8yOoHbDiL3FPWeoMdKdpJt0Pjqk8InhmNh6WjX6+RkTmEhLCykoFF+frtV5GRVNaUOoC4zhe6CFQYad8+KjnSp/sDqnPnKppwGhNYHx6acok/o0UQfeRJHkg70OGfgXJYRgAAA==");
+    background-image: image-set(url("assets/water.avif") type("image/avif"), url("assets/water.webp") type("image/webp")), url("data:image/webp;base64,UklGRrwAAABXRUJQVlA4ILAAAACQBQCdASogACAAPu1srFEppaQiqAqpMB2JQBWGZDFGqXixzh5vRM8o7A7cy6T95DAMTP2FQAD+9/Wtr2QrftmV12ea4l77E4ZQ5+YT8yOoHbDiL3FPWeoMdKdpJt0Pjqk8InhmNh6WjX6+RkTmEhLCykoFF+frtV5GRVNaUOoC4zhe6CFQYad8+KjnSp/sDqnPnKppwGhNYHx6acok/o0UQfeRJHkg70OGfgXJYRgAAA==");
+    background-size: cover, cover;
+    background-position: center;
+    animation:
+      slowZoom 22s ease-in-out infinite alternate,
+      floatUpDown 10s ease-in-out infinite,
+      breatheOpacity 7s ease-in-out infinite alternate;
+  }
+  @keyframes slowZoom { 0% { transform: scale(1.00); } 100% { transform: scale(1.07); } }
+  @keyframes floatUpDown { 0% { background-position: center 0%; } 50% { background-position: center 3%; } 100% { background-position: center 0%; } }
+  @keyframes breatheOpacity { 0% { opacity: 0.88; } 100% { opacity: 1; } }
+
+  .mask-overlay {
+    position: fixed; inset: 0; z-index: -2;
+    background: linear-gradient(to bottom, rgba(38,48,42,0.58), rgba(38,48,42,0.52));
+    pointer-events: none;
+  }
+  .paper-texture {
+    position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    opacity: 0.03; mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .container { position: relative; z-index: 1; max-width: 600px; margin: 0 auto; padding: 0 24px; }
+
+  /* 滚动入场 */
+  .rv { opacity: 0; transform: translateY(16px); transition: opacity .7s ease, transform .7s ease; }
+  .rv.in { opacity: 1; transform: none; }
+
+  /* ============ Hero ============ */
+  .hero {
+    min-height: 76vh;
+    display: flex; flex-direction: column; justify-content: center;
+    text-align: center; padding: 40px 0 32px;
+  }
+  .hero-brand {
+    font-family: "Noto Serif SC", serif;
+    font-size: 40px; font-weight: 600;
+    color: var(--text-main); margin-bottom: 8px; text-shadow: var(--ts);
+  }
+  .hero-slogan { font-size: 14px; color: var(--text-gray); margin-bottom: 16px; text-shadow: var(--ts); }
+  .hero-desc {
+    font-size: 16px; line-height: 1.85; color: var(--text-main);
+    margin-bottom: 28px; text-shadow: var(--ts);
+  }
+  .hero-btn {
+    display: inline-block; width: auto; height: 36px; line-height: 36px;
+    padding: 0 12px; border-radius: 999px;
+    background: var(--brand-dark); color: var(--text-main);
+    font-size: 15px; font-weight: 500; text-decoration: none;
+    box-shadow: 0 4px 20px -2px rgba(0,0,0,.22); margin-bottom: 20px;
+  }
+  .hero-btn:hover { transform: scale(1.03); box-shadow: 0 6px 24px -4px rgba(0,0,0,.28); }
+  .hero-btn:active { transform: scale(0.97); }
+  .hero-tip { font-size: 13px; color: var(--text-gray); line-height: 1.6; text-shadow: var(--ts); }
+
+  .divider {
+    height: 1px; margin: 32px 0 40px;
+    background: linear-gradient(90deg, transparent, rgba(201,169,98,.45), transparent);
+  }
+
+  .section-title {
+    font-family: "Noto Serif SC", serif;
+    font-size: 24px; font-weight: 600; color: var(--text-main);
+    margin-bottom: 32px; text-align: center; text-shadow: var(--ts);
+  }
+
+  .moment { margin-bottom: 52px; }
+  .moment-title {
+    font-family: "Noto Serif SC", serif;
+    font-size: 20px; font-weight: 600; color: var(--text-main);
+    margin-bottom: 8px; text-shadow: var(--ts);
+  }
+  .moment-desc { font-size: 13px; color: var(--text-gray); line-height: 1.8; margin-bottom: 18px; }
+  .moment-chips { display: flex; flex-wrap: wrap; gap: 10px; }
+  .moment-chip {
+    border: 1px solid rgba(201,169,98,.45); border-radius: 999px;
+    padding: 7px 16px; font-size: 13px; color: var(--text-gray);
+  }
+  .moment-card {
+    display: block; width: 100%; max-width: 250px; height: auto; margin: 0 auto;
+    border-radius: 12px; transform: rotate(-2.5deg);
+    box-shadow: 0 8px 24px -6px rgba(0,0,0,.18);
+    animation: cardSway 7s ease-in-out infinite;
+    transition: transform .35s ease;
+  }
+  @keyframes cardSway {
+    0%, 100% { transform: rotate(-3deg); }
+    50% { transform: rotate(-1.6deg); }
+  }
+  .moment-card:hover { animation-play-state: paused; }
+
+  /* ============ 卡→地图 连续展开（一场小电影） ============ */
+  .moment-card.unfold {
+    animation: none !important;
+    opacity: 0; transform: rotate(-7deg) scaleY(.05);
+    transform-origin: 50% 0%;
+  }
+  .moment-card.unfold.in {
+    opacity: 1; transform: rotate(-2.5deg) scaleY(1);
+    transition: opacity .45s ease, transform .9s cubic-bezier(.16,1,.3,1);
+  }
+  .map-wrap.spread {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0 round 0 140px 140px 0);
+  }
+  .map-wrap.spread.in {
+    opacity: 1;
+    clip-path: inset(0 0% 0 0 round 0 0 0 0);
+    transition: opacity .5s ease, clip-path 1s cubic-bezier(.16,1,.3,1);
+  }
+  @media (max-width: 640px) {
+    .map-wrap.spread { clip-path: inset(0 0 100% 0 round 0 0 140px 140px); }
+    .map-wrap.spread.in { clip-path: inset(0 0 0% 0 round 0 0 0 0); }
+  }
+
+  /* 下滑引导 */
+  .hero { position: relative; }
+  .scroll-hint {
+    position: absolute; bottom: 22px; left: 50%;
+    transform: translateX(-50%);
+    font-size: 12px; letter-spacing: 2px; color: var(--text-mini);
+    opacity: 0; transition: opacity .9s ease;
+    animation: hintFloat 2.4s ease-in-out infinite;
+    pointer-events: none; white-space: nowrap;
+  }
+  .scroll-hint.show { opacity: .85; }
+  @keyframes hintFloat {
+    0%, 100% { transform: translate(-50%, 0); }
+    50% { transform: translate(-50%, 6px); }
+  }
+
+  /* 左右双栏（无框，干净版） */
+  .duo { display: grid; grid-template-columns: 1fr 1.1fr; gap: 22px; align-items: start; }
+  .duo.even { grid-template-columns: 0.85fr 1.25fr; }
+  .duo > .stagger { margin-top: 52px; }
+  @media (max-width: 640px) {
+    .duo { grid-template-columns: 1fr; }
+    .duo > .stagger { margin-top: 0; }
+  }
+
+  /* ============ 为什么 / 怎么样（居中短章） ============ */
+  .why-block { margin-bottom: 56px; text-align: center; }
+  .why-block .moment-desc { font-size: 14px; line-height: 2.05; margin-bottom: 0; }
+
+  /* ============ 双手机框对话演示（横排于标题行下方） ============ */
+  .phones-wrap {
+    display: flex; flex-direction: row; gap: 18px;
+    justify-content: center; align-items: flex-start; flex-wrap: wrap;
+    margin-top: 26px;
+  }
+  .phone-item { display: flex; flex-direction: column; align-items: center; }
+  .phone {
+    width: 236px; border-radius: 26px;
+    background: #243229;
+    border: 1px solid rgba(201,169,98,.35);
+    box-shadow: 0 18px 40px -12px rgba(31,42,36,.45);
+    padding: 8px 10px 12px;
+  }
+  .phone-status {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 10px; color: rgba(250,249,246,.55);
+    padding: 2px 8px 8px;
+  }
+  .phone-status .icons { letter-spacing: 2px; }
+  .phone-screen {
+    min-height: 252px;
+    display: flex; flex-direction: column; justify-content: flex-end;
+    gap: 8px; padding: 4px 2px 0;
+  }
+  .pbubble {
+    max-width: 88%; border-radius: 12px; padding: 8px 11px;
+    font-size: 12px; line-height: 1.55;
+    opacity: 0; transform: translateY(6px);
+    transition: opacity .3s ease, transform .3s ease;
+  }
+  .pbubble.show { opacity: 1; transform: none; }
+  .pbubble.user {
+    align-self: flex-end;
+    background: rgba(201,169,98,.18); color: #F5F3EC;
+    border-bottom-right-radius: 4px;
+  }
+  .pbubble.ai {
+    align-self: flex-start;
+    border: 1px solid rgba(201,169,98,.4); color: #F5F3EC;
+    border-bottom-left-radius: 4px;
+  }
+  .typing-dots { display: inline-flex; gap: 3px; padding: 2px 0; }
+  .typing-dots i {
+    width: 4px; height: 4px; border-radius: 50%;
+    background: rgba(250,249,246,.55);
+    animation: blink 1s infinite;
+  }
+  .typing-dots i:nth-child(2) { animation-delay: .2s; }
+  .typing-dots i:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 0%, 100% { opacity: .25; } 50% { opacity: .9; } }
+  .phone-cap {
+    margin-top: 12px; font-size: 12px; color: var(--text-mini);
+    border: 1px solid rgba(201,169,98,.4); border-radius: 999px;
+    padding: 5px 14px;
+  }
+
+  /* ============ 地形图（原图 + 叠加动画） ============ */
+  .map-wrap {
+    position: relative;
+    max-width: 100%; margin: 0 auto;
+    border-radius: 16px; overflow: hidden;
+    box-shadow: 0 12px 32px -10px rgba(31,42,36,.25);
+  }
+  .map-wrap svg { display: block; width: 100%; height: auto; }
+  .map-fx { display: block; width: 100%; height: auto; }
+  .ring {
+    fill: none; stroke: rgba(169,143,78,.55); stroke-width: 2;
+    opacity: 0; transform-box: fill-box; transform-origin: center;
+  }
+  .map-wrap.play .ring {
+    animation: ringIn .7s ease forwards, breathe 3.8s ease-in-out infinite;
+  }
+  .ring.r1 { animation-delay: .1s, .8s !important; }
+  .ring.r2 { animation-delay: .5s, 1.2s !important; }
+  .ring.r3 { animation-delay: .9s, 1.6s !important; }
+  .ring.r4 { animation-delay: 1.3s, 2s !important; }
+  @keyframes ringIn { from { opacity: 0; transform: scale(.4); } to { opacity: .8; transform: scale(1); } }
+  @keyframes breathe {
+    0%, 100% { transform: scale(1); opacity: .8; }
+    50% { transform: scale(1.18); opacity: .3; }
+  }
+  #echoLine {
+    fill: none; stroke: #A98F4E; stroke-width: 2.5; stroke-linecap: round;
+    stroke-dasharray: 1; stroke-dashoffset: 1;
+  }
+  .map-wrap.play #echoLine {
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 1.6s ease-in-out .2s;
+  }
+  #echoText {
+    font-family: "Noto Serif SC", serif;
+    font-size: 30px; fill: #5C6B60; text-anchor: middle;
+    letter-spacing: 4px;
+  }
+  .map-caption {
+    min-height: 3.2em;
+    margin-top: 16px;
+    font-size: 13px; line-height: 1.75;
+    color: var(--text-gray); text-align: center;
+  }
+
+  /* ============ 见青的不同·出处卡（追溯动画） ============ */
+  .src-card {
+    border: 1px solid rgba(201,169,98,.4);
+    border-radius: 14px;
+    background: rgba(201,169,98,.06);
+    padding: 18px 20px;
+  }
+  .quote-main {
+    font-family: "Noto Serif SC", serif;
+    font-size: 16px; line-height: 1.75; color: var(--text-main);
+    min-height: 1.75em;
+  }
+  .src-line {
+    font-size: 12.5px; color: var(--text-gray); margin-top: 12px; line-height: 1.7;
+    opacity: 0; transform: translateX(-10px);
+    transition: opacity .5s ease, transform .5s ease;
+  }
+  .src-line.in { opacity: 1; transform: none; }
+  .src-tick {
+    display: inline-block; width: 0; height: 1px;
+    background: #A98F4E; vertical-align: middle; margin-right: 6px;
+    transition: width .45s ease;
+  }
+  .src-line.in .src-tick { width: 18px; }
+
+  /* 不同·第二拍：哲思只说日常 */
+  .alt-card { margin-top: 16px; }
+  .alt-old { font-size: 13px; color: var(--text-mini); line-height: 1.7; }
+  .alt-new {
+    font-family: "Noto Serif SC", serif;
+    font-size: 16px; line-height: 1.75; color: var(--text-main);
+    margin-top: 8px; min-height: 1.75em;
+  }
+  .alt-note { font-size: 12.5px; color: var(--text-gray); margin-top: 12px; }
+
+  /* ============ 它站在谁的肩膀上 ============ */
+  .heritage { text-align: center; }
+  .heritage-kinds {
+    display: flex; justify-content: center; gap: 10px;
+    margin: 22px 0 18px;
+  }
+  .heritage-kind {
+    font-size: 12.5px; letter-spacing: .18em; color: var(--text-gray);
+    border: 1px solid rgba(201,169,98,.4); border-radius: 999px;
+    padding: 6px 16px;
+    opacity: 0; transform: translateY(10px);
+    transition: opacity .7s ease, transform .7s ease;
+  }
+  .heritage.in .heritage-kind { opacity: 1; transform: none; }
+  .heritage.in .heritage-kind:nth-child(1) { transition-delay: .1s; }
+  .heritage.in .heritage-kind:nth-child(2) { transition-delay: .3s; }
+  .heritage.in .heritage-kind:nth-child(3) { transition-delay: .5s; }
+  .heritage.in .heritage-kind:nth-child(4) { transition-delay: .7s; }
+  .heritage-names {
+    font-family: "Noto Serif SC", serif;
+    font-size: 16.5px; line-height: 2; color: var(--text-main);
+    opacity: 0; transform: translateY(10px);
+    transition: opacity .9s ease .95s, transform .9s ease .95s;
+  }
+  .heritage.in .heritage-names { opacity: 1; transform: none; }
+  .heritage-note {
+    font-size: 13px; color: var(--text-gray); line-height: 1.9;
+    margin-top: 16px;
+    opacity: 0; transition: opacity .9s ease 1.5s;
+  }
+  .heritage.in .heritage-note { opacity: 1; }
+
+  /* ============ 他们说（入场编排） ============ */
+  .testi {
+    position: relative;
+    padding: 2px 0 2px 16px; margin-bottom: 28px;
+  }
+  .testi::before {
+    content: ""; position: absolute; left: 0; top: 0;
+    width: 2px; height: 0;
+    background: rgba(201,169,98,.55);
+    transition: height .7s ease;
+  }
+  .testi.in::before { height: 100%; }
+  .testi p {
+    font-size: 14px; line-height: 1.95; color: var(--text-main);
+    opacity: 0; transform: translateY(10px);
+    transition: opacity .55s ease .2s, transform .55s ease .2s;
+  }
+  .testi p:nth-of-type(2) { transition-delay: .45s; }
+  .testi.in p { opacity: 1; transform: none; }
+  .testi .who {
+    font-size: 12px; color: var(--text-mini); margin-top: 10px;
+    opacity: 0; transform: translateY(8px);
+    transition: opacity .5s ease .7s, transform .5s ease .7s;
+  }
+  .testi.in .who { opacity: 1; transform: none; }
+
+  /* ============ FAQ ============ */
+  .faq-wrap { margin-top: 64px; }
+  .faq-toggle-title {
+    font-size: 18px; font-weight: 500; color: var(--text-main);
+    text-align: center; padding: 12px 0; cursor: pointer;
+    text-shadow: var(--ts); user-select: none;
+  }
+  .faq-toggle-title::after { content: " ▼"; font-size: 14px; }
+  .faq-toggle-title.close::after { content: " ▶"; font-size: 14px; }
+  .faq-content { overflow: hidden; max-height: 2000px; transition: max-height 0.4s ease; }
+  .faq-content.hidden { max-height: 0; }
+  .faq-item { margin-bottom: 24px; }
+  .faq-q { font-size: 16px; color: var(--text-main); margin-bottom: 8px; text-shadow: var(--ts); }
+  .faq-a { font-size: 13px; color: var(--text-gray); line-height: 1.6; }
+
+  /* ============ 收尾 ============ */
+  .footer {
+    margin-top: 80px; padding: 40px 0 64px;
+    text-align: center; font-size: 12px; color: var(--text-mini); line-height: 2;
+  }
+  .footer-links { margin-top: 8px; }
+  .footer-links a { color: var(--text-mini); text-decoration: none; }
+  .footer-links a:hover { color: var(--text-gray); }
+
+  /* ============ 鼠标交互：追光 + 星光 ============ */
+  #fxCanvas { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
+  .cursor-glow {
+    position: fixed; left: 0; top: 0;
+    width: 480px; height: 480px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(232,220,192,.12), rgba(232,220,192,0) 62%);
+    pointer-events: none; z-index: 0;
+    transform: translate(-50%,-50%);
+    opacity: 0; transition: opacity .8s ease;
+  }
+
+  .jump-mask {
+    position: fixed; inset: 0; background: #F5F3EC; z-index: 999;
+    opacity: 0; pointer-events: none; transition: opacity 1.4s ease;
+  }
+  .jump-mask.show { opacity: 1; pointer-events: all; }
+</style>
+</head>
+<body>
+  <div class="water-bg"></div>
+  <div class="mask-overlay"></div>
+  <div class="dawn-layer" id="dawnLayer"></div>
+  <div class="paper-texture"></div>
+  <div class="jump-mask"></div>
+  <div class="cursor-glow" id="cursorGlow"></div>
+  <canvas id="fxCanvas"></canvas>
+
+  <div class="container">
+
+    <!-- 1 Hero -->
+    <section class="hero">
+      <h1 class="hero-brand">见青</h1>
+      <div class="hero-slogan">借万物，看见自己</div>
+      <div class="hero-desc">
+        一个陪你把心里的乱，慢慢理清楚的 AI 对话空间。<br>
+        不用预约，不用准备，想到什么说什么。<br>
+        它不会有自己的情绪，也不会着急给你建议 ——<br>
+        它只是陪你问出一个好问题。
+      </div>
+      <a href="#" class="hero-btn" id="heroBtn">进入见青</a>
+      <p class="hero-tip">对话内容仅用于为你提供梳理与记录・可随时在「我的」中删除・注册无需真实身份</p>
+      <div class="scroll-hint" id="scrollHint">↓ 往下滑，天会亮</div>
+    </section>
+
+    <div class="divider"></div>
+
+    <!-- 2 为什么是提问 · 聊了会怎样 -->
+    <section>
+      <div class="why-block rv">
+        <h3 class="moment-title">为什么是提问</h3>
+        <p class="moment-desc">
+          有些答案，早就在你身上了。<br>
+          只是还没有人，替你把它问出来。
+        </p>
+      </div>
+      <div class="why-block rv">
+        <h3 class="moment-title">聊了会怎样</h3>
+        <p class="moment-desc">
+          没有建议，没有道理。<br>
+          只是聊到某一刻，你会听见一句话——它出自你自己，却像第一次听见。
+        </p>
+      </div>
+    </section>
+
+    <div class="divider"></div>
+
+    <!-- 3 怎么用（入口左 | 说右·双手机竖排） -->
+    <section>
+      <h2 class="section-title rv">怎么用</h2>
+      <div class="duo rv">
+        <div>
+          <h3 class="moment-title">入口</h3>
+          <p class="moment-desc">不用先想清自己在哪一层，选一个最接近的就好。</p>
+          <div class="moment-chips">
+            <span class="moment-chip">看清一件事</span>
+            <span class="moment-chip">看清一段互动</span>
+            <span class="moment-chip">看清一个重复模式</span>
+            <span class="moment-chip">我不确定</span>
+          </div>
+        </div>
+        <div class="stagger">
+          <h3 class="moment-title">说</h3>
+          <p class="moment-desc">想到什么说什么。它只问，不评判，也不急着给建议。</p>
+        </div>
+      </div>
+      <div class="phones-wrap" id="phonesWrap">
+        <div class="phone-item">
+          <div class="phone">
+            <div class="phone-status"><span>21:47</span><span class="icons">●●●</span></div>
+            <div class="phone-screen" id="phoneA"></div>
+          </div>
+          <div class="phone-cap">看清一件事</div>
+        </div>
+        <div class="phone-item">
+          <div class="phone">
+            <div class="phone-status"><span>23:58</span><span class="icons">●●●</span></div>
+            <div class="phone-screen" id="phoneB"></div>
+          </div>
+          <div class="phone-cap">我不确定</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="divider"></div>
+
+    <!-- 4 聊完带走什么（照见卡左 | 地形图右） -->
+    <section>
+      <h2 class="section-title rv">聊完，你会带走什么</h2>
+      <div class="duo even rv" id="takeawayDuo">
+        <div style="text-align:center;">
+          <h3 class="moment-title" style="text-align:left;">一张照见卡</h3>
+          <p class="moment-desc" style="text-align:left;">不是聊天记录，不是建议。是你被自己看见的那个瞬间——可以存下来，反复看。</p>
+          <img class="moment-card" src="assets/card.webp" alt="照见卡样式图" loading="lazy" decoding="async" width="552" height="738">
+        </div>
+        <div>
+          <h3 class="moment-title">一张地形图</h3>
+          <p class="moment-desc">每一次梳理，都会在上面留下一个光点。</p>
+          <div class="map-wrap" id="mapWrap">
+            <svg class="map-fx" viewBox="0 0 1104 800" xmlns="http://www.w3.org/2000/svg" aria-label="地形图：几次梳理留下的光点被回声连接">
+              <image href="assets/map-teaser.webp" x="0" y="0" width="1104" height="1296"/>
+              <path id="echoLine" d="M232,292 C450,258 700,262 915,278" pathLength="1"/>
+              <circle class="ring r1" cx="543" cy="113" r="30"/>
+              <circle class="ring r2" cx="232" cy="292" r="34"/>
+              <circle class="ring r3" cx="915" cy="278" r="34"/>
+              <circle class="ring r4" cx="695" cy="382" r="26"/>
+              <text id="echoText" x="573" y="248"></text>
+            </svg>
+          </div>
+          <div class="map-caption" id="mapCaption"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="divider"></div>
+
+    <!-- 5 见青的不同 -->
+    <section>
+      <h2 class="section-title rv">见青的不同</h2>
+      <p class="moment-desc rv" style="text-align:center; margin-bottom:26px;">
+        记得你说过的话，没什么稀奇——每个 AI 都会。<br>
+        稀奇的是另一半：它说的每句话，素材只能来自你。<br>
+        找不到出处的，不许说。
+      </p>
+      <div class="src-card rv" id="srcCard">
+        <div class="quote-main" id="quoteMain"></div>
+        <div class="src-line" id="srcLine1"><span class="src-tick"></span>—— 你在第 3 轮说："降价我能接受，是独家让我难受。"</div>
+        <div class="src-line" id="srcLine2"><span class="src-tick"></span>—— 你在第 5 轮说："独家一签，我那两个小客户就得全推掉。"</div>
+      </div>
+      <div class="src-card alt-card rv" id="altCard">
+        <div class="alt-old">它不说："你需要调整心态。"</div>
+        <div class="alt-new" id="altNew"></div>
+        <div class="alt-note">哲思不说术语，只说你的日常。</div>
+      </div>
+    </section>
+
+    <div class="divider"></div>
+
+    <!-- 5.5 它站在谁的肩膀上 -->
+    <section>
+      <div class="heritage" id="heritage">
+        <h2 class="section-title" style="margin-bottom:10px;">它站在谁的肩膀上</h2>
+        <p class="moment-desc">
+          见青的提问，不是凭空来的。<br>
+          它读过诗，看过电影，听过音乐——
+        </p>
+        <div class="heritage-kinds">
+          <span class="heritage-kind">文学</span>
+          <span class="heritage-kind">电影</span>
+          <span class="heritage-kind">音乐</span>
+          <span class="heritage-kind">哲思</span>
+        </div>
+        <div class="heritage-names">
+          里尔克的一句诗、杨德昌的一个镜头、<br>
+          村上春树的一次长跑、坂本龙一的「艺术千秋，人生朝露」。
+        </div>
+        <p class="heritage-note">
+          这些人站在它身后。它不会把他们搬出来教育你——<br>
+          只是借他们的眼睛，把你的事看得更准一点。
+        </p>
+      </div>
+    </section>
+
+    <div class="divider"></div>
+
+    <!-- 6 他们说 -->
+    <section>
+      <h2 class="section-title rv">他们说</h2>
+
+      <div class="testi">
+        <p>"我觉得见青是一个兼备审美和内涵的软件。它就像封面的水一样，很柔，从头至尾都不会给人压迫感。我听过的太多声音都是'要'，可在见青里我看到的更多的是'不'——不用准备、不会着急给你建议。或许很多时候，'不'比'要'更重要。</p>
+        <p style="margin-top:10px;">结尾那句'带着那盏灯，去过你吃肯德基也快乐的日子'，让我超级感动。它给出的不是建议，却比具体的东西给我更多勇气。"</p>
+        <div class="who">—— 一位用户的完整反馈（节选）</div>
+      </div>
+
+      <div class="testi">
+        <p>"有些话，我从来没跟任何人说过。在这里说了。"</p>
+        <div class="who">—— 一位聊了 31 轮的用户</div>
+      </div>
+    </section>
+
+    <!-- 7 FAQ -->
+    <div class="faq-wrap rv">
+      <div class="faq-toggle-title" id="faqToggle">展开常见问题</div>
+      <div class="faq-content hidden" id="faqBox">
+        <div class="faq-item">
+          <p class="faq-q">Q: 见青和通用 AI 有什么区别？</p>
+          <p class="faq-a">A: 通用 Agent 是百科全书——你问什么，它答什么，又快又全。见青是一面镜子——它不答，它只把你心里已经有、但没说出口的东西照出来。一个让你佩服它，一个让你看见自己。</p>
+        </div>
+        <div class="faq-item">
+          <p class="faq-q">Q: 见青和别的情绪工具有什么不一样？</p>
+          <p class="faq-a">A: 见青不给建议，也不替你做决定。它只做一件事：通过提问陪你走到那个答案面前。</p>
+        </div>
+        <div class="faq-item">
+          <p class="faq-q">Q: 为什么是 AI？</p>
+          <p class="faq-a">A: 因为 AI 不会有自己的情绪，不会评判你，也不会带着自己的立场给你方向。它能安安静静陪你问出一个好问题。</p>
+        </div>
+        <div class="faq-item">
+          <p class="faq-q">Q: 照见卡会给我建议吗？</p>
+          <p class="faq-a">A: 不会。照见卡记下的是你在对话中被自己看见的那个瞬间 —— 是你自己的东西，不是别人给你的答案。</p>
+        </div>
+        <div class="faq-item">
+          <p class="faq-q">Q: 为什么不是答案，而是提问？</p>
+          <p class="faq-a">A: 这是见青最想说清楚的一件事，值得单独一页——<a href="method.html" style="color:inherit; text-decoration:none; border-bottom:1px solid rgba(201,169,98,.7); padding-bottom:1px;">见青的方法 →</a></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 8 收尾 -->
+    <footer class="footer">
+      见青是一个自我梳理工具，不能替代专业心理帮助。如果你正处于危机中，请拨打心理援助热线：12356
+      <div class="footer-links">
+        <a href="about.html">关于见青</a> · <a href="privacy.html">隐私政策</a> · <a href="terms.html">服务条款</a>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    /* ============ FAQ 折叠 ============ */
+    const faqToggle = document.getElementById('faqToggle');
+    const faqBox = document.getElementById('faqBox');
+    faqToggle.addEventListener('click', () => {
+      faqBox.classList.toggle('hidden');
+      faqToggle.classList.toggle('close');
+      faqToggle.innerText = faqBox.classList.contains('hidden') ? "展开常见问题" : "收起常见问题";
+    });
+
+    /* ============ 首屏按钮 ============ */
+    const jumpMask = document.querySelector('.jump-mask');
+    document.getElementById('heroBtn').addEventListener('click', (e) => {
+      e.preventDefault();
+      jumpMask.classList.add('show');
+      setTimeout(() => { window.location.href = './app.html'; }, 1400);
+    });
+
+    /* ============ 夜→晨 滚动过渡（固定距离版） ============ */
+    const dawn = document.getElementById('dawnLayer');
+    const waterBg = document.querySelector('.water-bg');
+    const bodyStyle = document.body.style;
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const rgba = (r, g, b, a) => `rgba(${Math.round(r)},${Math.round(g)},${Math.round(b)},${a.toFixed(2)})`;
+    const clamp01 = (v) => Math.min(1, Math.max(0, v));
+    const smooth = (t) => t * t * (3 - 2 * t);
+    let dawnTicking = false;
+    function applyDawn() {
+      dawnTicking = false;
+      const winH = window.innerHeight;
+      const pb = smooth(clamp01((window.scrollY - winH * 0.05) / (winH * 0.55)));
+      const pt = smooth(clamp01((window.scrollY - winH * 0.20) / (winH * 0.30)));
+      dawn.style.opacity = pb.toFixed(3);
+      waterBg.style.visibility = pb >= 0.99 ? 'hidden' : 'visible';
+      bodyStyle.setProperty('--text-main', rgba(lerp(250,31,pt), lerp(249,36,pt), lerp(246,40,pt), lerp(0.96,0.92,pt)));
+      bodyStyle.setProperty('--text-gray', rgba(lerp(250,31,pt), lerp(249,36,pt), lerp(246,40,pt), lerp(0.78,0.70,pt)));
+      bodyStyle.setProperty('--text-mini', rgba(lerp(250,138,pt), lerp(249,143,pt), lerp(246,152,pt), lerp(0.65,1,pt)));
+      bodyStyle.setProperty('--ts', `0 1px 3px rgba(0,0,0,${(0.65*(1-pt)).toFixed(2)})`);
+      window.__dawnPt = pt;
+    }
+    window.addEventListener('scroll', () => {
+      if (!dawnTicking) { dawnTicking = true; requestAnimationFrame(applyDawn); }
+    }, { passive: true });
+    applyDawn();
+
+    /* ============ 滚动入场（划出复位、划入重播） ============ */
+    const rvObserver = new IntersectionObserver((entries) => {
+      entries.forEach(e => {
+        if (e.isIntersecting) { e.target.classList.add('in'); }
+        else { e.target.classList.remove('in'); }
+      });
+    }, { threshold: 0.15 });
+    document.querySelectorAll('.rv').forEach(el => rvObserver.observe(el));
+
+    /* ============ 手机框对话自动播放 ============ */
+    const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+    const scriptA = [
+      { who: 'user', text: `大客户要续签，但单价降三成，还要我签独家。` },
+      { who: 'ai',   text: `如果"独家"这条划掉、只保留降价，这份合约你签吗？` },
+      { who: 'user', text: `签啊。降价我能接受，是独家让我难受。` },
+      { who: 'ai',   text: `条件都摆上桌了——你的底线不在钱上，在那两个小客户身上。` },
+    ];
+    const scriptB = [
+      { who: 'user', text: `晚上总是舍不得睡。` },
+      { who: 'ai',   text: `躺下来就不困了——好像一睡着，今天就彻底没了？` },
+      { who: 'user', text: `对……一天里，好像只有那段时间是自己的。` },
+      { who: 'ai',   text: `你不是睡不着，是舍不得今天就这么结束。` },
+    ];
+
+    async function playPhone(el, script) {
+      while (true) {
+        el.innerHTML = '';
+        for (const msg of script) {
+          const b = document.createElement('div');
+          b.className = 'pbubble ' + (msg.who === 'user' ? 'user' : 'ai');
+          if (msg.who === 'ai') {
+            b.innerHTML = '<span class="typing-dots"><i></i><i></i><i></i></span>';
+            el.appendChild(b);
+            requestAnimationFrame(() => b.classList.add('show'));
+            await sleep(650 + Math.min(msg.text.length * 10, 500));
+            b.textContent = '';
+            for (let i = 0; i < msg.text.length; i++) {
+              b.textContent += msg.text[i];
+              await sleep(30);
+            }
+            await sleep(500);
+          } else {
+            b.textContent = msg.text;
+            el.appendChild(b);
+            requestAnimationFrame(() => b.classList.add('show'));
+            await sleep(700);
+          }
+        }
+        await sleep(4600);
+      }
+    }
+
+    let phonesStarted = false;
+    const phoneObserver = new IntersectionObserver((entries) => {
+      entries.forEach(e => {
+        if (e.isIntersecting && !phonesStarted) {
+          phonesStarted = true;
+          playPhone(document.getElementById('phoneA'), scriptA);
+          playPhone(document.getElementById('phoneB'), scriptB);
+        }
+      });
+    }, { threshold: 0.25 });
+    phoneObserver.observe(document.getElementById('phonesWrap'));
+
+    /* ============ 鼠标交互：追光 + 星光轨迹（仅桌面） ============ */
+    if (matchMedia('(pointer:fine)').matches) {
+      const glow = document.getElementById('cursorGlow');
+      let gx = innerWidth / 2, gy = innerHeight / 3, tx = gx, ty = gy, glowOn = false;
+      addEventListener('mousemove', (e) => {
+        tx = e.clientX; ty = e.clientY;
+        if (!glowOn) { glow.style.opacity = '1'; glowOn = true; }
+      }, { passive: true });
+      (function drift() {
+        gx += (tx - gx) * 0.08; gy += (ty - gy) * 0.08;
+        glow.style.left = gx + 'px'; glow.style.top = gy + 'px';
+        requestAnimationFrame(drift);
+      })();
+
+      const fx = document.getElementById('fxCanvas');
+      const ctx = fx.getContext('2d');
+      let parts = [];
+      function sizeFx() { fx.width = innerWidth; fx.height = innerHeight; }
+      sizeFx(); addEventListener('resize', sizeFx);
+      let lastSpawn = 0;
+      addEventListener('mousemove', (e) => {
+        const now = performance.now();
+        if (now - lastSpawn < 28) return;
+        lastSpawn = now;
+        if (parts.length > 90) return;
+        parts.push({
+          x: e.clientX + (Math.random() - .5) * 14,
+          y: e.clientY + (Math.random() - .5) * 14,
+          vx: (Math.random() - .5) * .3,
+          vy: -0.35 - Math.random() * .45,
+          r: 1.2 + Math.random() * 2.2,
+          life: 1,
+          warm: Math.random() > 0.35
+        });
+      }, { passive: true });
+      (function tickFx() {
+        // 统一金色系：亮黄铜 + 深金（所有页面一致，不用绿不用白，深浅背景都看得见）
+        const wr = 225, wg = 190, wb = 110;
+        const cr = 180, cg = 145, cb = 80;
+        ctx.clearRect(0, 0, fx.width, fx.height);
+        for (let i = parts.length - 1; i >= 0; i--) {
+          const p = parts[i];
+          p.x += p.vx; p.y += p.vy; p.life -= 0.010;
+          if (p.life <= 0) { parts.splice(i, 1); continue; }
+          const a = p.life * 0.9;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r * p.life + 0.4, 0, Math.PI * 2);
+          ctx.fillStyle = p.warm ? `rgba(${wr|0},${wg|0},${wb|0},${a})` : `rgba(${cr|0},${cg|0},${cb|0},${a * 0.85})`;
+          ctx.shadowColor = p.warm ? `rgba(${wr|0},${wg|0},${wb|0},.85)` : `rgba(${cr|0},${cg|0},${cb|0},.6)`;
+          ctx.shadowBlur = 7;
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        }
+        requestAnimationFrame(tickFx);
+      })();
+    }
+
+    /* ============ 下滑引导：1.5s 后浮现，一滑就隐退 ============ */
+    const scrollHint = document.getElementById('scrollHint');
+    setTimeout(() => {
+      if (window.scrollY < 10) scrollHint.classList.add('show');
+    }, 1500);
+    addEventListener('scroll', () => {
+      if (window.scrollY > 10) scrollHint.classList.remove('show');
+    }, { passive: true });
+
+    /* ============ 照见卡：悬浮微摆 + 桌面端随手轻斜 ============ */
+    if (matchMedia('(pointer:fine)').matches) {
+      const card = document.querySelector('.moment-card');
+      if (card) {
+        card.addEventListener('mousemove', (e) => {
+          const r = card.getBoundingClientRect();
+          const rel = (e.clientX - r.left) / r.width; // 0..1
+          const deg = -4 + rel * 3.5; // -4° ~ -0.5°
+          card.style.animation = 'none';
+          card.style.transform = `rotate(${deg.toFixed(2)}deg) scale(1.02)`;
+        });
+        card.addEventListener('mouseleave', () => {
+          card.style.animation = '';
+          card.style.transform = '';
+        });
+      }
+    }
+
+    /* ============ 不同·第二拍：哲思句打字（重播版） ============ */
+    const altText = '「你不是睡不着，是舍不得今天就这么结束。」';
+    let altRun = 0;
+    const altObserver = new IntersectionObserver((entries) => {
+      entries.forEach(async e => {
+        if (e.isIntersecting) {
+          const run = ++altRun;
+          const el = document.getElementById('altNew');
+          el.textContent = '';
+          await sleep(500);
+          for (const ch of altText) {
+            if (run !== altRun) return;
+            el.textContent += ch; await sleep(45);
+          }
+        }
+      });
+    }, { threshold: 0.5 });
+    altObserver.observe(document.getElementById('altCard'));
+
+    /* ============ 见青的不同：定格句打字 → 出处线逐条追溯（重播版） ============ */
+    const quoteText = '「你的底线不在钱上，在那两个小客户身上。」';
+    let srcRun = 0;
+    const srcObserver = new IntersectionObserver((entries) => {
+      entries.forEach(async e => {
+        if (e.isIntersecting) {
+          const run = ++srcRun;
+          const q = document.getElementById('quoteMain');
+          const l1 = document.getElementById('srcLine1');
+          const l2 = document.getElementById('srcLine2');
+          q.textContent = '';
+          l1.classList.remove('in'); l2.classList.remove('in');
+          await sleep(450);
+          for (const ch of quoteText) {
+            if (run !== srcRun) return;
+            q.textContent += ch; await sleep(38);
+          }
+          await sleep(350);
+          if (run !== srcRun) return;
+          l1.classList.add('in');
+          await sleep(650);
+          if (run !== srcRun) return;
+          l2.classList.add('in');
+        }
+      });
+    }, { threshold: 0.5 });
+    srcObserver.observe(document.getElementById('srcCard'));
+
+    /* ============ 他们说：入场编排（划出复位、划入重播） ============ */
+    const testiObserver = new IntersectionObserver((entries) => {
+      entries.forEach(e => {
+        if (e.isIntersecting) { e.target.classList.add('in'); }
+        else { e.target.classList.remove('in'); }
+      });
+    }, { threshold: 0.3 });
+    document.querySelectorAll('.testi').forEach(el => testiObserver.observe(el));
+
+    /* ============ 肩膀上的人：徽章与人名渐次浮现（重播版） ============ */
+    const heritageObserver = new IntersectionObserver((entries) => {
+      entries.forEach(e => {
+        if (e.isIntersecting) { e.target.classList.add('in'); }
+        else { e.target.classList.remove('in'); }
+      });
+    }, { threshold: 0.35 });
+    heritageObserver.observe(document.getElementById('heritage'));
+
+    /* ============ 卡→地图 连续展开：卡先展开 → 停一拍 → 地图铺开 → 描线回声（重播版） ============ */
+    const echoStr = '回 声';
+    const mapCaptionText = '每一次梳理，是一个光点。光点连成线——线的形状，就是你的模式。';
+    let takeRun = 0;
+    const takeObserver = new IntersectionObserver((entries) => {
+      entries.forEach(async e => {
+        if (!e.isIntersecting) return;
+        const run = ++takeRun;
+        const cardEl = document.querySelector('.moment-card');
+        const wrap = document.getElementById('mapWrap');
+        const et = document.getElementById('echoText');
+        const cap = document.getElementById('mapCaption');
+        // 复位：卡收回、图收拢、动画清零
+        cardEl.classList.add('unfold'); cardEl.classList.remove('in');
+        wrap.classList.add('spread'); wrap.classList.remove('in', 'play');
+        et.textContent = ''; cap.textContent = '';
+        void cardEl.offsetWidth;
+        // 第一幕：照见卡缓缓展开（0.9s 圆滑减速）
+        cardEl.classList.add('in');
+        // 0.5 秒内第二幕接上：地形图沿圆角曲线插入
+        await sleep(500); if (run !== takeRun) return;
+        wrap.classList.add('in');
+        await sleep(1050); if (run !== takeRun) return;
+        // 第三幕：恢复原状并启动描线/光环/回声
+        cardEl.classList.remove('unfold', 'in');
+        wrap.classList.remove('spread', 'in');
+        wrap.classList.add('play');
+        await sleep(2100); if (run !== takeRun) return;
+        for (const ch of echoStr) {
+          if (run !== takeRun) return;
+          et.textContent += ch; await sleep(240);
+        }
+        await sleep(350); if (run !== takeRun) return;
+        for (const ch of mapCaptionText) {
+          if (run !== takeRun) return;
+          cap.textContent += ch; await sleep(48);
+        }
+      });
+    }, { threshold: 0.3 });
+    takeObserver.observe(document.getElementById('takeawayDuo'));
+  </script>
+</body>
+</html>

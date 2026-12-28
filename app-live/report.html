@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>见青 · 照见</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600&family=Ma+Shan+Zheng&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<link rel="preload" as="image" href="assets/card-bg-green-compressed.jpg">
+<link rel="preload" as="image" href="assets/card-bg-sunset-compressed.jpg">
+<link rel="preload" as="image" href="assets/card-bg-blue-compressed.jpg">
+<link rel="preload" as="image" href="assets/card-bg-rain-compressed.jpg">
+<style>
+  /* 加载态：呼吸 */
+  .loading-view {
+    padding: 160px 32px 0;
+    text-align: center;
+    display: none;
+  }
+  .loading-view.show { display: block; }
+  .breath-dot {
+    width: 56px; height: 56px;
+    margin: 0 auto 32px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(201,169,98,.35), rgba(45,58,49,.12));
+    animation: breathe 3s ease-in-out infinite;
+  }
+  .loading-view p {
+    font-family: "Noto Serif SC", serif;
+    font-size: 17px;
+    color: #2D3A31;
+    line-height: 1.8;
+  }
+
+  /* 失败态 */
+  .fail-view {
+    padding: 140px 32px 0;
+    text-align: center;
+    display: none;
+  }
+  .fail-view.show { display: block; }
+  .fail-view h3 {
+    font-family: "Noto Serif SC", serif;
+    font-size: 20px; color: #2D3A31;
+    margin-bottom: 12px;
+  }
+  .fail-view p { font-size: 13px; color: #8A8F98; line-height: 1.8; margin-bottom: 32px; }
+  .fail-view .btn-primary { max-width: 240px; margin: 0 auto 12px; }
+  .fail-view .btn-ghost { max-width: 240px; margin: 0 auto; flex: none; display: block; }
+
+  /* 成功态：信 */
+  .report-view { display: none; position: relative; z-index: 2; }
+  .report-view.show { display: block; }
+  .letter { padding: 40px 32px 0; }
+  .letter-tag {
+    font-size: 12px; color: #8A8F98;
+    letter-spacing: 2px;
+    text-align: center;
+  }
+  .letter-title {
+    font-family: "Noto Serif SC", serif;
+    font-size: 26px; font-weight: 600; line-height: 1.5;
+    color: #2D3A31;
+    text-align: center;
+    margin-top: 12px;
+  }
+  .brass-line {
+    width: 48px; height: 1px;
+    background: rgba(201,169,98,.7);
+    margin: 24px auto;
+  }
+  .letter h3 {
+    font-family: "Noto Serif SC", serif;
+    font-size: 17px; font-weight: 600;
+    color: #2D3A31;
+    margin: 36px 0 12px;
+    text-align: center;
+  }
+  .letter p {
+    font-size: 15px; line-height: 2;
+    color: rgba(31,36,40,.85);
+    text-align: justify;
+  }
+  .letter p + p { margin-top: 12px; }
+
+  .card-section { padding: 48px 32px 0; }
+  .card-section h2 {
+    font-family: "Noto Serif SC", serif;
+    font-size: 17px; font-weight: 600;
+    color: #2D3A31;
+    margin-bottom: 20px;
+    text-align: center;
+  }
+  .zhaojian-card {
+    position: relative;
+    border-radius: 16px;
+    overflow: hidden;
+    aspect-ratio: 3/4;
+    background-color: #2d3a31;
+    background-size: cover;
+    background-position: center;
+    box-shadow: 0 8px 32px -4px rgba(45,58,49,.25);
+  }
+  .zhaojian-text {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 40px 32px;
+    text-align: center;
+  }
+  .zhaojian-sentence {
+    font-family: "Noto Serif SC", serif;
+    font-size: 22px; font-weight: 600; line-height: 1.9;
+    color: rgba(250,249,246,.95);
+    text-shadow: 0 1px 8px rgba(0,0,0,.3);
+    white-space: pre-line;
+  }
+  /* 照见卡第二层：映照语 */
+  .zhaojian-mirror {
+    margin-top: 20px;
+    font-family: "Noto Serif SC", serif;
+    font-size: 15px; line-height: 2;
+    color: rgba(250,249,246,.85);
+    text-shadow: 0 1px 6px rgba(0,0,0,.3);
+    white-space: pre-line;
+  }
+  /* 照见卡第三层：留白问 */
+  .zhaojian-question {
+    margin-top: 26px;
+    font-size: 13px; line-height: 1.9;
+    color: rgba(250,249,246,.68);
+    text-shadow: 0 1px 6px rgba(0,0,0,.3);
+  }
+  .zhaojian-sign {
+    margin-top: 28px;
+    font-family: "Ma Shan Zheng", cursive;
+    font-size: 18px;
+    color: rgba(250,249,246,.75);
+  }
+  /* 主线映照（信内，一场一次）：与正文同款，不单独强调——它只是叙事的一句 */
+  .letter .thread {
+    margin-top: 12px;
+  }
+  /* 收尾回顾：报告页末尾的安静一问，不需要回答 */
+  .reflect {
+    padding: 36px 32px 8px;
+    text-align: center;
+    font-family: "Noto Serif SC", serif;
+    font-size: 14px; line-height: 2.2;
+    color: #2D3A31;
+  }
+
+  .actions { padding: 40px 32px 0; text-align: center; }
+  .actions .btn-row { margin-top: 12px; }
+  .hint {
+    padding: 28px 32px 24px;
+    text-align: center;
+    font-size: 12px; color: #8A8F98; line-height: 1.8;
+  }
+
+  /* 生成图片：长图预览弹层 */
+  .img-mask {
+    position: fixed; inset: 0;
+    background: rgba(14,18,15,.9);
+    z-index: 50;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+    opacity: 0;
+    transition: opacity .3s;
+  }
+  .img-mask.show { opacity: 1; }
+  .img-preview {
+    width: 100%;
+    max-width: 320px;
+    border-radius: 16px;
+    overflow: hidden;
+    position: relative;
+    aspect-ratio: 3/4;
+    background-size: cover;
+    background-position: center;
+    box-shadow: 0 24px 64px rgba(0,0,0,.5);
+  }
+  .img-actions {
+    position: absolute;
+    bottom: 40px; left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    z-index: 51;
+  }
+  .img-actions button {
+    width: 168px;
+    height: 42px;
+    border-radius: 999px;
+    font-size: 14px;
+    white-space: nowrap;
+    cursor: pointer;
+    border: 1px solid rgba(250,249,246,.9);
+    background: rgba(26,32,28,.55);
+    color: rgba(250,249,246,.95);
+    backdrop-filter: blur(6px);
+  }
+  /* 换一张：模板轮播 */
+  .card-switch {
+    margin-top: 16px;
+    text-align: center;
+  }
+  .card-switch button {
+    background: none;
+    border: none;
+    font-size: 12px;
+    color: #8A8F98;
+    cursor: pointer;
+    padding: 4px 2px;
+    border-bottom: 1px solid rgba(201,169,98,.7);
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <a class="back" href="index.html">‹ 返回</a>
+  <span class="mini-brand">见青</span>
+  <button class="account">登录</button>
+</div>
+
+<!-- 加载态 -->
+<div class="loading-view" id="loadingView">
+  <div class="breath-dot"></div>
+  <p>正在把你的梳理写成照见卡…</p>
+</div>
+
+<!-- 失败态 -->
+<div class="fail-view" id="failView">
+  <h3 id="failTitle">报告没写好，再试一次？</h3>
+  <p id="failDesc">你的对话记录都在，随时可以回去接着聊。</p>
+  <button class="btn-primary" id="retryBtn">重试</button>
+  <button class="btn-ghost" id="backChatBtn">返回对话</button>
+</div>
+
+<!-- 成功态 -->
+<div class="report-view" id="reportView">
+  <article class="letter">
+    <p class="letter-tag" id="letterTag"></p>
+    <h1 class="letter-title" id="letterTitle"></h1>
+    <div class="brass-line"></div>
+    <h3>你带来的</h3>
+    <p id="letterBrought"></p>
+    <h3>聊着聊着，浮现出来的</h3>
+    <div id="letterEmerged"></div>
+    <p class="thread" id="letterThread" style="display:none"></p>
+    <h3>落在哪句话上</h3>
+    <p id="letterLand"></p>
+    <p>那句话，我帮你留在了下面这张卡上。</p>
+  </article>
+
+  <section class="card-section">
+    <h2>你的照见卡</h2>
+    <div class="zhaojian-card" id="zhaojianCard">
+      <div class="zhaojian-text">
+        <p class="zhaojian-sentence" id="zhaojianSentence"></p>
+        <p class="zhaojian-mirror" id="zhaojianMirror" style="display:none"></p>
+        <p class="zhaojian-question" id="zhaojianQuestion" style="display:none"></p>
+        <p class="zhaojian-sign">见青 · 照见</p>
+      </div>
+    </div>
+    <p class="card-switch"><button id="switchBtn">换一张</button></p>
+  </section>
+
+  <section class="actions">
+    <button class="btn-primary" id="saveBtn">保存到「我的」</button>
+    <div class="btn-row">
+      <button class="btn-ghost" id="imgBtn">生成图片</button>
+      <button class="btn-ghost" id="continueBtn">继续聊</button>
+    </div>
+  </section>
+
+  <p class="reflect">回头看这段对话——从最开始到现在，哪一步让你觉得「好像清楚了一点」？<br>不用回答给谁听，记在心里就好。</p>
+
+  <p class="map-hint" id="mapHint" style="display:none;cursor:pointer;text-align:center;font-size:13px;color:#A98548;letter-spacing:1px;padding:24px 32px 0;line-height:1.9">你的地图上，又长出了一句话——去看看 →</p>
+
+  <p class="hint" id="hintText">保存后，这次梳理会存入你的记录，随时可以回看或删除。<br>存进「我的」，这句话才会落在你的地图上。</p>
+</div>
+
+<!-- file:// 协议下浏览器把本地图片视为跨域，会导致 Canvas 被污染无法导出。
+     预先把背景图内嵌为 base64，保证本地双击打开 report.html 也能正常生成图片。 -->
+<script>
+  if (location.protocol === "file:") {
+    document.write('<script src="assets/card-images.js"><\/script>');
+  }
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="shared.js"></script>
+<script>
+  var fromRecord = jzParam("from", "") === "record";
+  var recordId = jzParam("id", "");
+  var sessionId = jzParam("session", "");
+
+  var report = null;     // 报告数据
+  var saved = fromRecord; // 从记录打开的，已经存过了
+  var currentReportId = null; // 多卡：当前展示的这张卡的报告 id（保存/换肤精确到卡）
+
+  // 四张油画模板：换一张轮播
+  var TEMPLATES = [
+    { bg: "assets/card-bg-green.png",  overlay: 0.42 },
+    { bg: "assets/card-bg-sunset.png", overlay: 0.25 },
+    { bg: "assets/card-bg-blue.png",   overlay: 0.30 },
+    { bg: "assets/card-bg-rain.png",   overlay: 0.28 }
+  ];
+  var curTpl = 0;
+  var currentCard = TEMPLATES[0];
+
+  // 线上用压缩 JPG（约 50–130KB），避免换到 sunset/rain 那张 1.3MB PNG 时主线程解码卡一下。
+  // file:// 仍走内嵌 PNG base64，保证本地双击也能导出。
+  function getCardBgUrl(tplName) {
+    if (location.protocol === "file:" && window.CARD_IMAGES_BASE64 && window.CARD_IMAGES_BASE64[tplName]) {
+      return window.CARD_IMAGES_BASE64[tplName];
+    }
+    if (/\.png$/i.test(tplName)) {
+      return tplName.replace(/\.png$/i, "-compressed.jpg");
+    }
+    return tplName;
+  }
+
+  function preloadCardBgs() {
+    TEMPLATES.forEach(function (t) {
+      var img = new Image();
+      img.decoding = "async";
+      img.src = getCardBgUrl(t.bg);
+    });
+  }
+  preloadCardBgs();
+
+  jzRenderAccount();
+  jzMountNav("");
+
+  var loadingView = document.getElementById("loadingView");
+  var failView = document.getElementById("failView");
+  var reportView = document.getElementById("reportView");
+
+  function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+
+  function show(v) {
+    loadingView.classList.remove("show");
+    failView.classList.remove("show");
+    reportView.classList.remove("show");
+    v.classList.add("show");
+  }
+
+  function fillReport() {
+    document.getElementById("letterTag").textContent = report.layerTag;
+    document.getElementById("letterTitle").textContent = report.letter.title;
+    document.getElementById("letterBrought").textContent = report.letter.brought;
+    document.getElementById("letterEmerged").innerHTML =
+      report.letter.emerged.map(function (p) { return "<p>" + esc(p) + "</p>"; }).join("");
+    var threadEl = document.getElementById("letterThread");
+    if (report.letter.thread) {
+      threadEl.textContent = report.letter.thread;
+      threadEl.style.display = "";
+    } else {
+      threadEl.style.display = "none";
+    }
+    document.getElementById("letterLand").textContent = report.letter.land;
+
+    applyCardSkin();
+
+    document.getElementById("zhaojianSentence").textContent = report.golden;
+    var mirrorEl = document.getElementById("zhaojianMirror");
+    if (report.mirror) {
+      mirrorEl.textContent = report.mirror;
+      mirrorEl.style.display = "";
+    } else {
+      mirrorEl.style.display = "none";
+    }
+    var questionEl = document.getElementById("zhaojianQuestion");
+    if (report.question) {
+      questionEl.textContent = report.question;
+      questionEl.style.display = "";
+    } else {
+      questionEl.style.display = "none";
+    }
+  }
+
+  function applyCardSkin() {
+    var card = document.getElementById("zhaojianCard");
+    var url = getCardBgUrl(currentCard.bg);
+    var img = new Image();
+    var painted = false;
+    function paint() {
+      if (painted) return;
+      painted = true;
+      card.style.backgroundImage = 'url("' + url + '")';
+      card.querySelectorAll(".ov").forEach(function (n) { n.remove(); });
+      var ov = document.createElement("div");
+      ov.className = "ov";
+      ov.style.cssText = "position:absolute;inset:0;background:rgba(20,26,22," + currentCard.overlay + ");";
+      card.insertBefore(ov, card.firstChild);
+    }
+    img.onload = function () {
+      if (img.decode) {
+        img.decode().then(paint).catch(paint);
+      } else {
+        paint();
+      }
+    };
+    img.src = url;
+    if (img.complete) img.onload();
+  }
+
+  function applyReport(data) {
+    report = data;
+    sessionId = data.sessionId || sessionId;
+    var i = TEMPLATES.findIndex(function (t) { return t.bg === data.cardBg; });
+    curTpl = i >= 0 ? i : 0;
+    currentCard = TEMPLATES[curTpl];
+    fillReport();
+    show(reportView);
+    maybeShowMapHint();
+  }
+
+  /* 地图首次解锁提示：只出现一次，点过后不再打扰 */
+  function maybeShowMapHint() {
+    try {
+      if (localStorage.getItem("jz_map_hint")) return;
+    } catch (e) { return; }
+    jzApi("/api/map/status").then(function (s) {
+      if (!s || !s.unlocked) return;
+      var el = document.getElementById("mapHint");
+      el.style.display = "block";
+      el.addEventListener("click", function () {
+        try { localStorage.setItem("jz_map_hint", "1"); } catch (e) { /* 忽略 */ }
+        location.href = "map.html";
+      });
+    }).catch(function () { /* 状态失败不阻塞报告页 */ });
+  }
+
+  async function loadReport() {
+    show(loadingView);
+    try {
+      var data = await jzApi("/api/sessions/" + sessionId + "/report", { method: "POST" });
+      currentReportId = data.reportId || null;
+      applyReport(data);
+    } catch (e) {
+      if (e.status === 403) {
+        document.getElementById("failTitle").textContent = "这次梳理不生成报告";
+        document.getElementById("failDesc").textContent = "你先照顾好自己。想回来的时候，对话一直在。";
+        document.getElementById("retryBtn").style.display = "none";
+      } else {
+        document.getElementById("failTitle").textContent = "报告没写好，再试一次？";
+        document.getElementById("failDesc").textContent = "你的对话记录都在，随时可以回去接着聊。";
+        document.getElementById("retryBtn").style.display = "";
+      }
+      show(failView);
+    }
+  }
+
+  document.getElementById("retryBtn").addEventListener("click", function () {
+    loadReport();
+  });
+  document.getElementById("backChatBtn").addEventListener("click", function () {
+    location.href = "chat.html?resume=1&session=" + sessionId;
+  });
+
+  // 保存到「我的」
+  document.getElementById("saveBtn").addEventListener("click", async function () {
+    if (saved) { jzToast("这次梳理已经在你的记录里了"); return; }
+    try {
+      await jzApi("/api/records", { method: "POST", body: { sessionId: sessionId, cardBg: currentCard.bg, reportId: currentReportId } });
+      saved = true;
+      jzToast("已存入「我的」记录");
+    } catch (e) {
+      if (e.status === 401) {
+        jzOpenLogin("save", function () { document.getElementById("saveBtn").click(); });
+      } else {
+        jzToast(e.message || "保存失败，稍后再试");
+      }
+    }
+  });
+
+  // 换一张：四模板轮播（只换皮肤，不重写文案），并写回当前报告
+  function persistCardBg() {
+    if (!sessionId) return;
+    jzApi("/api/sessions/" + sessionId + "/card-bg", {
+      method: "PATCH",
+      body: { cardBg: currentCard.bg, reportId: currentReportId }
+    }).catch(function () { /* 画面已换，写回失败不打断 */ });
+  }
+
+  document.getElementById("switchBtn").addEventListener("click", function () {
+    curTpl = (curTpl + 1) % TEMPLATES.length;
+    currentCard = TEMPLATES[curTpl];
+    applyCardSkin();
+    persistCardBg();
+  });
+
+  // 生成图片：用 Canvas 直接绘制照见卡
+  // file:// 下浏览器会把本地图片视为跨域，导致 canvas 被污染无法导出，
+  // 所以在 file:// 协议下使用渐变背景兜底，部署到 https 后仍走真实照片。
+  async function cardToCanvas() {
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    var W = 1080, H = 1440;
+    var pad = 100;
+    var fontSize = 54;
+    var lineHeight = Math.round(fontSize * 1.9);
+    var signSize = 40;
+    var maxW = W - pad * 2;
+
+    function drawContent(ctx) {
+      ctx.fillStyle = "rgba(20,26,22," + (currentCard.overlay || 0.35) + ")";
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "alphabetic";
+      ctx.shadowColor = "rgba(0,0,0,0.35)";
+      ctx.shadowBlur = 10;
+      ctx.shadowOffsetX = 0;
+      ctx.shadowOffsetY = 2;
+
+      // 按宽度换行（需先设好对应字体再测量）
+      function wrapLines(text, font, maxWidth) {
+        ctx.font = font;
+        var chars = Array.from(text || "");
+        var lines = [];
+        var line = "";
+        for (var i = 0; i < chars.length; i++) {
+          var test = line + chars[i];
+          if (ctx.measureText(test).width > maxWidth && line) {
+            lines.push(line);
+            line = chars[i];
+          } else {
+            line = test;
+          }
+        }
+        if (line) lines.push(line);
+        return lines;
+      }
+
+      // 照见卡三层：核心句 / 映照语（可空）/ 留白问（可空）
+      var serif = "\"Noto Serif SC\", \"Source Han Serif SC\", \"SimSun\", serif";
+      var blocks = [{
+        lines: wrapLines(report.golden || "", "600 " + fontSize + "px " + serif, maxW),
+        font: "600 " + fontSize + "px " + serif,
+        lineHeight: lineHeight,
+        color: "rgba(250,249,246,0.95)",
+        gap: 0,
+      }];
+      if (report.mirror) {
+        blocks.push({
+          lines: wrapLines(report.mirror, "400 34px " + serif, maxW),
+          font: "400 34px " + serif,
+          lineHeight: 62,
+          color: "rgba(250,249,246,0.85)",
+          gap: 56,
+        });
+      }
+      if (report.question) {
+        blocks.push({
+          lines: wrapLines(report.question, "400 30px " + serif, maxW),
+          font: "400 30px " + serif,
+          lineHeight: 54,
+          color: "rgba(250,249,246,0.7)",
+          gap: 56,
+        });
+      }
+
+      var totalH = 0;
+      blocks.forEach(function (b) { totalH += b.gap + b.lines.length * b.lineHeight; });
+
+      var y = (H - totalH) / 2 + fontSize * 0.82;
+      blocks.forEach(function (b) {
+        y += b.gap;
+        ctx.font = b.font;
+        ctx.fillStyle = b.color;
+        b.lines.forEach(function (l) {
+          ctx.fillText(l, W / 2, y);
+          y += b.lineHeight;
+        });
+      });
+
+      ctx.font = signSize + "px \"Ma Shan Zheng\", \"STXingkai\", cursive";
+      ctx.fillStyle = "rgba(250,249,246,0.78)";
+      ctx.fillText("见青 · 照见", W / 2, y + 72);
+    }
+
+    var gradients = {
+      "assets/card-bg-green.png":  ["#1b2b20", "#2d3a31", "#3e4e3b"],
+      "assets/card-bg-sunset.png": ["#3d261c", "#5a3a2a", "#7c4d38"],
+      "assets/card-bg-blue.png":   ["#1c2636", "#2b3a4d", "#3a4f66"],
+      "assets/card-bg-rain.png":   ["#262c30", "#38434c", "#4a5863"]
+    };
+
+    return new Promise(function (resolve, reject) {
+      var canvas = document.createElement("canvas");
+      canvas.width = W;
+      canvas.height = H;
+      var ctx = canvas.getContext("2d");
+
+      var bgUrl = getCardBgUrl(currentCard.bg);
+      var hasRealBg = /^data:image\//.test(bgUrl);
+
+      function finishWithGradient() {
+        var colors = gradients[currentCard.bg] || gradients["assets/card-bg-green.png"];
+        var grd = ctx.createLinearGradient(0, 0, W, H);
+        colors.forEach(function (c, i) { grd.addColorStop(i / (colors.length - 1), c); });
+        ctx.fillStyle = grd;
+        ctx.fillRect(0, 0, W, H);
+        drawContent(ctx);
+        resolve(canvas);
+      }
+
+      if (!hasRealBg && location.protocol === "file:") {
+        // file:// 下没有 base64 兜底时直接用渐变
+        finishWithGradient();
+        return;
+      }
+
+      var bg = new Image();
+      bg.onload = function () {
+        ctx.drawImage(bg, 0, 0, W, H);
+        drawContent(ctx);
+        resolve(canvas);
+      };
+      bg.onerror = function () {
+        if (location.protocol === "file:") {
+          console.warn("[见青] base64 背景图加载失败，回退到渐变:", currentCard.bg);
+          finishWithGradient();
+        } else {
+          reject(new Error("背景图加载失败: " + currentCard.bg));
+        }
+      };
+      bg.src = bgUrl;
+    });
+  }
+
+  document.getElementById("imgBtn").addEventListener("click", async function () {
+    jzToast("正在生成图片…", 2000);
+    try {
+      var canvas = await cardToCanvas();
+      var dataUrl = canvas.toDataURL("image/png");
+
+      var mask = document.createElement("div");
+      mask.className = "img-mask";
+      mask.innerHTML =
+        '<div class="img-preview" style="background:#000">' +
+        '<img id="jzCardImg" src="' + dataUrl + '" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:16px;">' +
+        "</div>" +
+        '<div class="img-actions">' +
+        '<button data-a="save">保存图片</button>' +
+        '<button data-a="copy">复制图片</button>' +
+        '<button data-a="close">关闭</button>' +
+        "</div>";
+      document.body.appendChild(mask);
+      requestAnimationFrame(function () { mask.classList.add("show"); });
+
+      mask.addEventListener("click", async function (e) {
+        var a = e.target.getAttribute && e.target.getAttribute("data-a");
+        if (!a) return;
+        if (a === "save") {
+          try {
+            var blob = await new Promise(function (r) { canvas.toBlob(r, "image/png"); });
+            var url = URL.createObjectURL(blob);
+            var aEl = document.createElement("a");
+            aEl.href = url;
+            aEl.download = "见青照见卡.png";
+            document.body.appendChild(aEl);
+            aEl.click();
+            document.body.removeChild(aEl);
+            URL.revokeObjectURL(url);
+            jzToast("图片已保存", 2000);
+          } catch (err) {
+            console.error(err);
+            jzToast("保存失败，请长按图片或截图");
+          }
+        } else if (a === "copy") {
+          if (typeof ClipboardItem === "undefined" || !navigator.clipboard || !navigator.clipboard.write) {
+            jzToast("你的浏览器不支持复制图片，请保存后发送");
+            return;
+          }
+          try {
+            var blob = await new Promise(function (r) { canvas.toBlob(r, "image/png"); });
+            await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+            jzToast("图片已复制，去微信粘贴吧", 2500);
+          } catch (err) {
+            console.error(err);
+            jzToast("复制失败：" + (err.message || "请保存后手动发送"));
+          }
+        } else if (a === "close" || e.target === mask) {
+          mask.classList.remove("show");
+          setTimeout(function () { mask.remove(); }, 300);
+        }
+      });
+    } catch (err) {
+      console.error("[见青] 生成图片失败:", err);
+      jzToast("生成图片失败：" + (err.message || "请重试"));
+    }
+  });
+
+  // 继续聊
+  document.getElementById("continueBtn").addEventListener("click", function () {
+    location.href = "chat.html?resume=1&session=" + sessionId;
+  });
+
+  /* ---------- 开场 ---------- */
+  async function boot() {
+    if (fromRecord && recordId) {
+      // 从「我的」记录打开：只读展示
+      document.getElementById("saveBtn").style.display = "none";
+      document.getElementById("hintText").textContent = "这条记录已存入「我的」· 想带走图片就点「生成图片」，想接着聊就点「继续聊」。";
+      show(loadingView);
+      try {
+        var data = await jzApi("/api/records/" + recordId);
+        currentReportId = data.reportId || null;
+        sessionId = data.sessionId || sessionId;
+        applyReport(data);
+      } catch (e) {
+        jzToast(e.message || "记录打开失败");
+        show(failView);
+      }
+    } else if (sessionId) {
+      loadReport();
+    } else {
+      location.href = "index.html";
+    }
+  }
+
+  jzRequireLogin(boot);
+</script>
+
+</body>
+</html>

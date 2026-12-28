@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>见青 · 我的</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600&family=Ma+Shan+Zheng&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>
+  .page { position: relative; z-index: 2; }
+  .page-head {
+    padding: 24px 24px 0;
+  }
+  .page-head h1 {
+    font-family: "Noto Serif SC", serif;
+    font-size: 28px; font-weight: 600;
+    color: #2D3A31;
+  }
+
+  /* 空态 */
+  .empty-view { display: none; text-align: center; padding: 96px 32px 0; }
+  .empty-view.show { display: block; }
+  .empty-view p {
+    font-family: "Noto Serif SC", serif;
+    font-size: 18px; color: #2D3A31;
+    line-height: 2;
+    margin-bottom: 36px;
+  }
+  .empty-view .btn-primary { max-width: 220px; margin: 0 auto; text-decoration: none; }
+
+  /* 记录列表 */
+  .records { padding: 28px 24px 0; display: none; }
+  .records.show { display: block; }
+  .sec-label {
+    font-size: 12px; color: #8A8F98;
+    letter-spacing: 2px;
+    margin-bottom: 16px;
+  }
+  .rec {
+    display: flex;
+    gap: 16px;
+    background: #fff;
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 14px;
+    box-shadow: 0 4px 20px -2px rgba(45,58,49,.10);
+    align-items: center;
+  }
+  .rec-thumb {
+    width: 64px; height: 85px;
+    border-radius: 10px;
+    background-size: cover;
+    background-position: center;
+    position: relative;
+    flex: none;
+    overflow: hidden;
+    filter: sepia(.4);
+    transition: filter .7s;
+  }
+  .rec:hover .rec-thumb { filter: sepia(0); }
+  .rec-body { flex: 1; min-width: 0; }
+  .rec-title {
+    font-family: "Noto Serif SC", serif;
+    font-size: 15px; font-weight: 600;
+    color: #2D3A31;
+    line-height: 1.5;
+  }
+  .rec-golden {
+    font-size: 12px;
+    color: #8A8F98;
+    margin-top: 6px;
+    line-height: 1.6;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .rec-del {
+    flex: none;
+    background: none;
+    border: none;
+    color: #B9BEC4;
+    font-size: 12px;
+    cursor: pointer;
+    padding: 4px;
+    align-self: flex-start;
+  }
+  .rec-del:hover { color: #D08770; }
+
+  /* 记忆管理区块 */
+  .memory {
+    margin: 36px 24px 24px;
+    background: #fff;
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 4px 20px -2px rgba(45,58,49,.10);
+  }
+  .memory h2 {
+    font-family: "Noto Serif SC", serif;
+    font-size: 17px; font-weight: 600;
+    color: #2D3A31;
+  }
+  .memory .desc {
+    font-size: 13px; color: #8A8F98;
+    line-height: 1.8;
+    margin-top: 10px;
+  }
+  .mem-toggle {
+    margin-top: 16px;
+    width: 100%;
+    height: 44px;
+    border-radius: 999px;
+    border: 1px solid #2D3A31;
+    background: transparent;
+    color: #2D3A31;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .mem-list { margin-top: 18px; }
+  .mem-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(31,36,40,.06);
+    font-size: 14px;
+    color: rgba(31,36,40,.85);
+  }
+  .mem-item:last-child { border-bottom: none; }
+  .mem-item span { flex: 1; }
+  .mem-item button {
+    background: none; border: none;
+    color: #B9BEC4; font-size: 12px;
+    cursor: pointer; padding: 4px;
+  }
+  .mem-item button:hover { color: #D08770; }
+  .mem-clear {
+    margin-top: 14px;
+    width: 100%;
+    background: none;
+    border: none;
+    color: #D08770;
+    font-size: 13px;
+    cursor: pointer;
+    padding: 8px 0 0;
+  }
+  .mem-off-btn {
+    margin-top: 14px;
+    width: 100%;
+    background: none;
+    border: none;
+    color: #8A8F98;
+    font-size: 12px;
+    cursor: pointer;
+    text-decoration: underline;
+  }
+
+  /* 折叠管理：超量条目收进"更早" */
+  .archive-toggle {
+    width: 100%;
+    height: 44px;
+    margin-bottom: 14px;
+    border-radius: 12px;
+    border: 1px dashed rgba(138,143,152,.5);
+    background: transparent;
+    color: #8A8F98;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  /* 骨架 */
+  .skel-list { padding: 28px 24px 0; display: none; }
+  .skel-list.show { display: block; }
+  .skel-list .skel { height: 113px; margin-bottom: 14px; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <span style="width:40px"></span>
+  <span class="mini-brand">见青</span>
+  <button class="account">登录</button>
+</div>
+
+<div class="page">
+  <div class="page-head"><h1>我的</h1></div>
+
+  <!-- 骨架加载态 -->
+  <div class="skel-list" id="skelList">
+    <div class="skel"></div>
+    <div class="skel"></div>
+  </div>
+
+  <!-- 空态 -->
+  <div class="empty-view" id="emptyView">
+    <p>这里还没有照见卡。<br>你的第一次梳理，会从一句话开始。</p>
+    <a class="btn-primary" href="index.html">开始梳理</a>
+  </div>
+
+  <!-- 记录列表 -->
+  <div class="records" id="recordsView">
+    <p class="sec-label">梳理记录</p>
+    <div id="recList"></div>
+  </div>
+
+  <!-- 我的地图 -->
+  <section class="memory" id="mapBlock" style="display:none">
+    <h2>我的地图</h2>
+    <p class="desc" id="mapDesc"></p>
+    <button class="mem-toggle" id="mapBtn" style="display:none">去看看</button>
+  </section>
+
+  <!-- 我的画像 -->
+  <section class="memory" id="memoryBlock" style="display:none">
+    <h2>我的画像</h2>
+    <div id="memOff">
+      <p class="desc">你以为的自己，可能只是你习惯表现出来的样子。<br>开启后，每次梳理都会为画像添一笔——那些你自己没注意到的你。<br>存什么、删什么，都由你定。</p>
+      <button class="mem-toggle" id="memOnBtn">开启画像</button>
+    </div>
+    <div id="memOn" style="display:none">
+      <p class="desc">你以为的自己，可能只是你习惯表现出来的样子。<br>这些笔画，留与不留，都由你。</p>
+      <div class="mem-list" id="memList"></div>
+      <button class="mem-clear" id="memClearBtn">清空画像</button>
+      <button class="mem-off-btn" id="memOffBtn">关闭画像</button>
+    </div>
+  </section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="shared.js"></script>
+<script>
+  jzRenderAccount();
+  jzMountNav("me");
+
+  var skelList = document.getElementById("skelList");
+  var emptyView = document.getElementById("emptyView");
+  var recordsView = document.getElementById("recordsView");
+  var recList = document.getElementById("recList");
+  var memoryBlock = document.getElementById("memoryBlock");
+
+  var recs = [];       // 记录缓存
+  var memState = { on: false, cleared: false, items: [] };
+
+  function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+
+  function recThumbUrl(bg) {
+    var s = String(bg || "");
+    if (/\.png$/i.test(s)) return s.replace(/\.png$/i, "-compressed.jpg");
+    return s;
+  }
+
+  function render() {
+    recList.innerHTML = "";
+    if (recs.length === 0) {
+      emptyView.classList.add("show");
+      recordsView.classList.remove("show");
+    } else {
+      emptyView.classList.remove("show");
+      recordsView.classList.add("show");
+      var REC_VISIBLE = 5; // 超出部分折叠进"更早的记录"
+      recs.forEach(function (r, i) {
+        var d = document.createElement("div");
+        d.className = "rec";
+        if (i >= REC_VISIBLE) {
+          d.classList.add("rec-archived");
+          d.style.display = "none";
+        }
+        d.innerHTML =
+          '<div class="rec-thumb" style="background-image:url(\'' + recThumbUrl(r.cardBg) + '\')">' +
+          '<div style="position:absolute;inset:0;background:rgba(20,26,22,.3)"></div></div>' +
+          '<div class="rec-body">' +
+          '<p class="rec-title">' + esc(r.title) + "</p>" +
+          '<p class="rec-golden">' + esc(r.golden) + "</p>" +
+          "</div>" +
+          '<button class="rec-del" data-i="' + i + '">删除</button>';
+        d.style.cursor = "pointer";
+        d.addEventListener("click", function (e) {
+          if (e.target.classList.contains("rec-del")) return;
+          location.href = "report.html?from=record&id=" + encodeURIComponent(r.id);
+        });
+        recList.appendChild(d);
+      });
+      if (recs.length > REC_VISIBLE) {
+        var t = document.createElement("button");
+        t.className = "archive-toggle";
+        t.textContent = "展开更早的 " + (recs.length - REC_VISIBLE) + " 条记录";
+        t.addEventListener("click", function () {
+          var hidden = recList.querySelectorAll(".rec-archived");
+          var isHidden = hidden.length && hidden[0].style.display === "none";
+          hidden.forEach(function (n) { n.style.display = isHidden ? "flex" : "none"; });
+          t.textContent = isHidden ? "收起更早的记录" : "展开更早的 " + hidden.length + " 条记录";
+        });
+        recList.appendChild(t);
+      }
+    }
+    renderMemory();
+  }
+
+  recList.addEventListener("click", function (e) {
+    var i = e.target.getAttribute && e.target.getAttribute("data-i");
+    if (i === null) return;
+    var rec = recs[+i];
+    jzConfirm({
+      title: "删除这条记录？",
+      body: "删除后不可恢复。这次梳理的对话、报告和照见卡都会一起删掉。",
+      okText: "删除",
+      onOk: async function () {
+        try {
+          await jzApi("/api/records/" + encodeURIComponent(rec.id), { method: "DELETE" });
+          recs.splice(+i, 1);
+          render();
+          jzToast("已删除");
+        } catch (err) {
+          jzToast(err.message || "删除失败");
+        }
+      }
+    });
+  });
+
+  /* ---------- 画像区块 ---------- */
+  var memOff = document.getElementById("memOff");
+  var memOn = document.getElementById("memOn");
+  var memList = document.getElementById("memList");
+
+  function renderMemory() {
+    memoryBlock.style.display = "block";
+    if (memState.on) {
+      memOff.style.display = "none";
+      memOn.style.display = "block";
+      var ms = memState.items;
+      // 只有“生成过画像、后来又主动清空”才提示这句话；第一次开启或从未生成过则不显示
+      memList.innerHTML = ms.length === 0 && memState.cleared
+        ? '<p class="desc" style="margin-top:14px">画像已清空。下次梳理时会重新落笔。</p>'
+        : "";
+      var MEM_VISIBLE = 6;
+      ms.forEach(function (m, i) {
+        var d = document.createElement("div");
+        d.className = "mem-item";
+        if (i >= MEM_VISIBLE) {
+          d.classList.add("mem-archived");
+          d.style.display = "none";
+        }
+        d.innerHTML = "<span>" + esc(m.content) + '</span><button data-id="' + m.id + '">删除</button>';
+        memList.appendChild(d);
+      });
+      if (ms.length > MEM_VISIBLE) {
+        var mt = document.createElement("button");
+        mt.className = "archive-toggle";
+        mt.textContent = "展开更早的 " + (ms.length - MEM_VISIBLE) + " 条画像";
+        mt.addEventListener("click", function () {
+          var hidden = memList.querySelectorAll(".mem-archived");
+          var isHidden = hidden.length && hidden[0].style.display === "none";
+          hidden.forEach(function (n) { n.style.display = isHidden ? "flex" : "none"; });
+          mt.textContent = isHidden ? "收起更早的画像" : "展开更早的 " + hidden.length + " 条画像";
+        });
+        memList.appendChild(mt);
+      }
+    } else {
+      memOff.style.display = "block";
+      memOn.style.display = "none";
+    }
+  }
+
+  document.getElementById("memOnBtn").addEventListener("click", async function () {
+    try {
+      await jzApi("/api/memory/toggle", { method: "POST", body: { on: true } });
+      memState.on = true;
+      renderMemory();
+      jzToast("画像已开启，存到云端，换手机也在");
+    } catch (e) {
+      if (e.status === 401) {
+        jzOpenLogin("memory", function () { document.getElementById("memOnBtn").click(); });
+      } else {
+        jzToast(e.message || "操作失败");
+      }
+    }
+  });
+
+  memList.addEventListener("click", async function (e) {
+    var id = e.target.getAttribute && e.target.getAttribute("data-id");
+    if (id === null) return;
+    try {
+      await jzApi("/api/memory/" + encodeURIComponent(id), { method: "DELETE" });
+      memState.items = memState.items.filter(function (m) { return String(m.id) !== String(id); });
+      renderMemory();
+    } catch (err) {
+      jzToast(err.message || "删除失败");
+    }
+  });
+
+  document.getElementById("memClearBtn").addEventListener("click", function () {
+    jzConfirm({
+      title: "清空画像？",
+      body: "对话结束后内容将清空，每次梳理重新开始",
+      okText: "清空",
+      onOk: async function () {
+        try {
+          await jzApi("/api/memory/clear", { method: "POST" });
+          memState.items = [];
+          memState.cleared = true;
+          renderMemory();
+          jzToast("画像已清空");
+        } catch (e) {
+          jzToast(e.message || "操作失败");
+        }
+      }
+    });
+  });
+
+  document.getElementById("memOffBtn").addEventListener("click", function () {
+    jzConfirm({
+      title: "关闭画像？",
+      body: "已存的画像会保留，但不再添新的笔画。",
+      okText: "关闭",
+      onOk: async function () {
+        try {
+          await jzApi("/api/memory/toggle", { method: "POST", body: { on: false } });
+          memState.on = false;
+          renderMemory();
+          jzToast("画像已关闭");
+        } catch (e) {
+          jzToast(e.message || "操作失败");
+        }
+      }
+    });
+  });
+
+  /* ---------- 我的地图入口 ---------- */
+  var mapBlock = document.getElementById("mapBlock");
+  var mapDesc = document.getElementById("mapDesc");
+  var mapBtn = document.getElementById("mapBtn");
+
+  function renderMap(mapState) {
+    if (!mapState) return;
+    mapBlock.style.display = "block";
+    if (mapState.unlocked) {
+      mapDesc.innerHTML = "你说过的话，已经开始连成形状。<br>点进去，看看它们连成了什么。";
+      mapBtn.style.display = "block";
+    } else {
+      mapDesc.innerHTML = "再留下一张照见卡，<br>地图会第一次为你亮起来。";
+      mapBtn.style.display = "none";
+    }
+  }
+
+  mapBtn.addEventListener("click", function () {
+    location.href = "map.html";
+  });
+
+  /* ---------- 进场：骨架屏 + 拉取数据 ---------- */
+  async function boot() {
+    skelList.classList.add("show");
+    try {
+      var r1 = await jzApi("/api/records");
+      recs = r1.records || [];
+    } catch (e) { recs = []; }
+    try {
+      var r2 = await jzApi("/api/memory");
+      memState = { on: !!r2.on, cleared: !!r2.cleared, items: r2.items || [] };
+    } catch (e) { memState = { on: false, cleared: false, items: [] }; }
+    try {
+      var r3 = await jzApi("/api/map/status");
+      renderMap(r3);
+    } catch (e) { /* 地图状态失败不阻塞页面 */ }
+    skelList.classList.remove("show");
+    render();
+  }
+
+  jzRequireLogin(boot);
+</script>
+
+</body>
+</html>
