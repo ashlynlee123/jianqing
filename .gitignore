@@ -1,0 +1,36 @@
+# ===== 旧后端（已废弃：node server / SQLite / SMTP，不再推送） =====
+后端/
+
+# ===== 原型与设计稿（不进仓库） =====
+-原型/
+
+# ===== 密钥与环境 =====
+.env
+.env.*
+!.env.example
+supabase/.env
+supabase/.env.*
+
+# ===== 依赖与缓存 =====
+node_modules/
+supabase/.temp/
+supabase/.branches/
+
+# ===== 系统杂项 =====
+.DS_Store
+Thumbs.db
+
+# ===== 本地 Supabase CLI 二进制（Windows 便携版）=====
+supabase.exe
+supabase-go.exe
+supabase/
+Design-MD-通用版-v1.md
+# ===== Wrangler 本地缓存（含 Cloudflare 账号 ID，不进仓库）=====
+.wrangler/
+
+# ===== 给 AI 的工作规则与目录说明（不是产品文档，不进仓库）=====
+AGENTS.md
+app-live/_存档说明*.md
+
+# ===== 未纳入仓库 =====
+app-live/map.html
